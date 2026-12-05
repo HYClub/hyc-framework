@@ -1,0 +1,399 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18e62e83ac6248879abdda10812268c7, type: 3}
+  m_Name: MaraDialogue
+  m_EditorClassIdentifier: 
+  dialogueId: 3006929817403393
+  displayName: "\u65C5\u5E97\u8001\u677F \xB7 \u739B\u62C9"
+  group: "\u4E3B\u7EBF"
+  entries:
+  - tag: default
+    nodeId: 1
+  nodes:
+  - nodeId: 1
+    kind: 0
+    position: {x: 40, y: 360}
+    title: "\u5165\u53E3"
+    note: 
+    speakerId: 
+    speakerName: 
+    locKey: 
+    fallbackText: 
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 2
+    kind: 1
+    position: {x: 300, y: 330}
+    title: "\u62DB\u547C"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/greet
+    fallbackText: "\u53C8\u662F\u4E00\u4E2A\u8D76\u8DEF\u7684\u3002\u98CE\u96EA\u8FD9\u4E48\u5927\uFF0C\u5148\u5750\u4E0B\u559D\u53E3\u70ED\u7684\u5427\u3002"
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 3
+    kind: 2
+    position: {x: 620, y: 280}
+    title: "\u5F00\u573A\u9009\u9879"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/choice_open
+    fallbackText: "\u4F60\u60F3\u600E\u4E48\u5F00\u53E3\uFF1F"
+    voice: 
+    portrait: 
+    choices:
+    - choiceId: road
+      locKey: npc/sample/mara/opt_road
+      fallbackText: "\u6253\u542C\u5317\u8FB9\u7684\u8DEF"
+      conditions: []
+      effects: []
+    - choiceId: food
+      locKey: npc/sample/mara/opt_food
+      fallbackText: "\u6765\u70B9\u70ED\u6C64\u548C\u9762\u5305"
+      conditions: []
+      effects: []
+    - choiceId: scar
+      locKey: npc/sample/mara/opt_scar
+      fallbackText: "\uFF08\u6253\u91CF\u5979\u7684\u4F24\u75A4\uFF09"
+      conditions: []
+      effects: []
+    - choiceId: caravan
+      locKey: npc/sample/mara/opt_caravan
+      fallbackText: "\u201C\u4F60\u542C\u8BF4\u8FC7\u5931\u8E2A\u7684\u5546\u961F\u5417\uFF1F\u201D"
+      conditions:
+      - source: flag
+        key: met_mara
+        op: 3
+        value: 1
+      effects: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 4
+    kind: 3
+    position: {x: 960, y: 90}
+    title: "\u58F0\u671B\u5224\u5B9A"
+    note: 
+    speakerId: 
+    speakerName: 
+    locKey: 
+    fallbackText: 
+    voice: 
+    portrait: 
+    choices: []
+    conditions:
+    - source: flag
+      key: mara_rep
+      op: 3
+      value: 10
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 5
+    kind: 1
+    position: {x: 1240, y: 70}
+    title: "\u5317\u8FB9\u7684\u8DEF"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/north
+    fallbackText: "\u5317\u8FB9\uFF1F\u90A3\u6761\u8DEF\u4E09\u4E2A\u6708\u524D\u5C31\u5C01\u4E86\u3002\u4F60\u8981\u771F\u60F3\u8D70\uFF0C\u5148\u53BB\u627E\u5B88\u591C\u4EBA\u3002"
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 6
+    kind: 1
+    position: {x: 1240, y: 240}
+    title: "\u62D2\u7EDD"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/refuse
+    fallbackText: "\u5148\u8BC1\u660E\u4F60\u4E0D\u662F\u8DEF\u8FC7\u7684\u571F\u532A\u3002\u8FD9\u5E74\u5934\uFF0C\u597D\u5FC3\u4E5F\u5F97\u6709\u4E2A\u5206\u5BF8\u3002"
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 7
+    kind: 1
+    position: {x: 960, y: 410}
+    title: "\u70ED\u6C64\u4E0E\u9762\u5305"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/food
+    fallbackText: "\u4E00\u7897\u6C64\uFF0C\u4E24\u5757\u9762\u5305\u3002\u4E09\u4E2A\u94DC\u677F\uFF0C\u5148\u4ED8\u3002"
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 8
+    kind: 4
+    position: {x: 1520, y: 80}
+    title: "\u8BB0\u5F55\u7EBF\u7D22"
+    note: 
+    speakerId: 
+    speakerName: 
+    locKey: 
+    fallbackText: 
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects:
+    - command: setFlag
+      key: north_known
+      value: 1
+      text: 
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 9
+    kind: 1
+    position: {x: 960, y: 600}
+    title: "\u4F24\u75A4"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/scar
+    fallbackText: "\uFF08\u5979\u7684\u76EE\u5149\u5728\u4F60\u8138\u4E0A\u505C\u4E86\u4E00\u77AC\uFF0C\u53C8\u79FB\u56DE\u7089\u706B\u3002\uFF09"
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 10
+    kind: 7
+    position: {x: 1900, y: 260}
+    title: "\u7ED3\u675F"
+    note: 
+    speakerId: 
+    speakerName: 
+    locKey: 
+    fallbackText: 
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: conversation_end
+  - nodeId: 11
+    kind: 4
+    position: {x: 1240, y: 420}
+    title: "\u6253\u5F00\u5546\u5E97"
+    note: 
+    speakerId: 
+    speakerName: 
+    locKey: 
+    fallbackText: 
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects:
+    - command: openShop
+      key: mara_kitchen
+      value: 0
+      text: 
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 12
+    kind: 1
+    position: {x: 960, y: 790}
+    title: "\u5546\u961F"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/caravan
+    fallbackText: "\u4F60\u4E5F\u542C\u8BF4\u4E86\uFF1F\u4E09\u5929\u524D\u51FA\u53D1\uFF0C\u518D\u6CA1\u56DE\u6765\u3002\u5B88\u591C\u4EBA\u79D1\u6069\u6628\u665A\u8FD8\u6765\u95EE\u8FC7\u3002"
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 13
+    kind: 2
+    position: {x: 1240, y: 590}
+    title: "\u8981\u95EE\u5417\uFF1F"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/choice_scar
+    fallbackText: "\u8981\u95EE\u5417\uFF1F"
+    voice: 
+    portrait: 
+    choices:
+    - choiceId: war
+      locKey: npc/sample/mara/opt_war
+      fallbackText: "\u95EE\u5979\u624B\u4E0A\u7684\u4F24"
+      conditions: []
+      effects: []
+    - choiceId: drop
+      locKey: npc/sample/mara/opt_drop
+      fallbackText: "\u7B97\u4E86\uFF0C\u6362\u4E2A\u8BDD\u9898"
+      conditions: []
+      effects: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 14
+    kind: 1
+    position: {x: 1520, y: 570}
+    title: "\u6218\u4E89"
+    note: 
+    speakerId: "\u739B\u62C9"
+    speakerName: "\u65C5\u5E97\u8001\u677F"
+    locKey: npc/sample/mara/war
+    fallbackText: "\u6218\u4E89\u7559\u4E0B\u7684\u3002\u522B\u95EE\u4E86\u3002"
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects: []
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  - nodeId: 15
+    kind: 4
+    position: {x: 1240, y: 800}
+    title: "\u63A5\u53D6\u652F\u7EBF"
+    note: 
+    speakerId: 
+    speakerName: 
+    locKey: 
+    fallbackText: 
+    voice: 
+    portrait: 
+    choices: []
+    conditions: []
+    effects:
+    - command: startQuest
+      key: missing_caravan
+      value: 1
+      text: 
+    randomOptions: []
+    targetDialogueId: 0
+    targetEntry: default
+    resultTag: 
+  edges:
+  - fromNodeId: 1
+    fromPort: next
+    toNodeId: 2
+  - fromNodeId: 2
+    fromPort: next
+    toNodeId: 3
+  - fromNodeId: 3
+    fromPort: choice:road
+    toNodeId: 4
+  - fromNodeId: 3
+    fromPort: choice:food
+    toNodeId: 7
+  - fromNodeId: 3
+    fromPort: choice:scar
+    toNodeId: 9
+  - fromNodeId: 3
+    fromPort: choice:caravan
+    toNodeId: 12
+  - fromNodeId: 4
+    fromPort: true
+    toNodeId: 5
+  - fromNodeId: 4
+    fromPort: false
+    toNodeId: 6
+  - fromNodeId: 5
+    fromPort: next
+    toNodeId: 8
+  - fromNodeId: 6
+    fromPort: next
+    toNodeId: 10
+  - fromNodeId: 7
+    fromPort: next
+    toNodeId: 11
+  - fromNodeId: 8
+    fromPort: next
+    toNodeId: 10
+  - fromNodeId: 9
+    fromPort: next
+    toNodeId: 13
+  - fromNodeId: 11
+    fromPort: next
+    toNodeId: 10
+  - fromNodeId: 12
+    fromPort: next
+    toNodeId: 15
+  - fromNodeId: 13
+    fromPort: choice:war
+    toNodeId: 14
+  - fromNodeId: 13
+    fromPort: choice:drop
+    toNodeId: 10
+  - fromNodeId: 14
+    fromPort: next
+    toNodeId: 10
+  - fromNodeId: 15
+    fromPort: next
+    toNodeId: 10

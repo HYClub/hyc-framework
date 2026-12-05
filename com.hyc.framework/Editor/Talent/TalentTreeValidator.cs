@@ -129,12 +129,21 @@ namespace HYC.Framework.Talent.Editor
                 issues.Add(Err("treeId 未生成，请保存一次资产"));
             }
 
+            // 图标可选, 但没图标时卡片会退化成标题首字 —— 汇总一条提示, 不逐节点刷屏。
+            int noIcon = 0;
+            for (int i = 0; i < asset.nodes.Count; i++)
+            {
+                var n = asset.nodes[i];
+                if (n != null && n.icon == null) noIcon++;
+            }
+            if (noIcon > 0)
+                issues.Add(Warn("有 " + noIcon + " 个节点没配图标（卡片会显示标题首字，不影响生成）"));
+
             return issues;
         }
 
         private static string AttrLabel(string key)
             => string.IsNullOrEmpty(key) ? "(空)" : key;
-
         /// <summary>找出任一处在环上的节点，没有则返回 null。</summary>
         private static TalentNode FindNodeOnCycle(TalentTreeAsset asset)
         {

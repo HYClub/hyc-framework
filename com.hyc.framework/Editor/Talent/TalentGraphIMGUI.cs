@@ -563,6 +563,16 @@ namespace HYC.Framework.Talent.Editor
             // 3) 文字: 标题 / 消耗 / 等级
             float tx = r.x + STRIPE_W + 8f;
             float tw = r.width - (tx - r.x) - 9f;
+
+            // 3.0) 节点本体图: 树大了靠图认节点, 不用靠命名猜。有图时标题块整体右移。
+            if (n.icon != null)
+            {
+                const float ICON_SZ = 20f;
+                DrawNodeIcon(new Rect(tx, r.y + 5f, ICON_SZ, ICON_SZ), n.icon);
+                tx += ICON_SZ + 5f;
+                tw -= ICON_SZ + 5f;
+            }
+
             bool hasCost = n.costs != null && n.costs.Count > 0;
             GUI.Label(new Rect(tx, r.y + 6f, tw, 14f), ResolveTitle(n), _headTitle);
             GUI.Label(new Rect(tx, r.y + 22f, tw, 12f), CostSummary(n), hasCost ? _headCost : _headSub);
@@ -572,6 +582,20 @@ namespace HYC.Framework.Talent.Editor
             // 4) 端口
             DrawPort(InputPortPos(n));
             DrawPort(OutputPortPos(n));
+        }
+
+        /// <summary>
+        /// 画节点图标。必须按 <c>Sprite.textureRect</c> 取 UV —— 直接 DrawTexture 会把整张图集画出来。
+        /// </summary>
+        private static void DrawNodeIcon(Rect rect, Sprite sprite)
+        {
+            if (sprite == null || sprite.texture == null) return;
+            Texture2D tex = sprite.texture;
+            if (tex.width <= 0 || tex.height <= 0) return;
+
+            Rect tr = sprite.textureRect;
+            Rect uv = new Rect(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height);
+            GUI.DrawTextureWithTexCoords(rect, tex, uv, true);
         }
 
         private void DrawPort(Vector2 p)
@@ -1475,6 +1499,20 @@ namespace HYC.Framework.Talent.Editor
                 node.title = title;
                 EditorUtility.SetDirty(_asset);
                 MarkDirty(false);
+            }
+            y += LIB_ROW + 2f;
+
+            // 节点本体图标: 属于节点数据(复制节点自带、换样式资产不丢), 所以在这里配。
+            // 状态角标(锁/↑/✓)不在这里 —— 那属于 TalentStyleProfile 的 per-state 字段。
+            GUI.Label(new Rect(x, y, LBL_W, LIB_ROW), "图标", _fieldLabel);
+            UnityEngine.Sprite newIcon = (UnityEngine.Sprite)EditorGUI.ObjectField(
+                new Rect(x + LBL_W, y, w - LBL_W, LIB_ROW), node.icon, typeof(UnityEngine.Sprite), false);
+            if (newIcon != node.icon)
+            {
+                Undo.RecordObject(_asset, "Talent: 修改节点图标");
+                node.icon = newIcon;
+                EditorUtility.SetDirty(_asset);
+                MarkDirty(true);
             }
             y += LIB_ROW + 2f;
 

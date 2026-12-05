@@ -3,7 +3,7 @@
 > 本文件是**菜单结构的唯一真源**。改动任何 `[MenuItem("HYC Framework/...")]` 时，
 > 必须同步更新本文件与引用了该路径的文档，否则会留下失效路径。
 >
-> 最后核对：2026-11-07
+> 最后核对：2026-11-22
 
 ---
 
@@ -57,11 +57,18 @@ HYC Framework/
 │   ├── Apply Template Icons    手动应用模板图标到 Project 窗口（兜底）  pri 5
 │   ├── Check All Config Data   全量数据检查（纯检查不落盘，CI 可用）    pri 6
 │   ├── Import Excel...          Excel → 模板/配置导入窗口            pri 7
-│   └── Migrate Generated Code  旧生成目录 → Assets/HYC/Generated/ 一键搬迁（有残留才可用） pri 8
+│   ├── Migrate Generated Code  旧生成目录 → Assets/HYC/Generated/ 一键搬迁（有残留才可用） pri 8
+│   └── Constants Editor        常量配置（左类名 / 右字段 / 生成静态类）  pri 9
 ├── BT/                行为树
 │   ├── BT Editor                可视化编辑器（画布）               pri 10
 │   ├── Export Blob (For Build)  导出 Blob 供真机加载（打包必做）    pri 11
 │   └── New Tree                新建行为树（统一走 BTAssetFactory）   pri 12
+├── Dialogue/          对话与 NPC
+│   ├── Dialogue Editor          对话图编辑器（画布 + 试运行）       pri 13
+│   ├── New Dialogue             新建对话（派发 dialogueId）          pri 14
+│   ├── Validate All Dialogues   全量对话校验                        pri 15
+│   ├── New NPC Profile          新建 NPC 档案（派发 npcId）          pri 16
+│   └── New Catalog              新建对话目录（引导期注册）            pri 17
 ├── UI/                ECS UI
 │   ├── Generate UI Binders                                        pri 20
 │   ├── Regenerate UI Binders (Clean)                             pri 21
@@ -179,10 +186,10 @@ GameObject/Scene Content/Add Component...    pri 20   见 doc14 §3.4
 同一份菜单也由 `Scene Content Window` 工具栏「给 GO 加组件」按钮调出。
 新增/删除该入口同样要更新本文件与 14 号文档。
 
-### 已知例外：`Samples/` 下的 3 个中文项
+### 已知例外：`Samples/` 下的 4 个中文项 + Dialogue 2 个英文项
 
-`HYC Framework/Samples/` 下的三个示例创建入口**保留中文**
-（`创建全部示例资产` / `BT/创建示例树并导出` / `Attr/创建示例属性资产`）。
+`HYC Framework/Samples/` 下的创建入口中，4 个中文项**保留中文**，Dialogue 的 2 个入口跟随主菜单英文
+（`创建全部示例资产` / `BT/创建示例树并导出` / `Attr/创建示例属性资产` / `Talent/创建示例天赋面板` / `Dialogue/Create Sample Assets` / `Dialogue/Add Demo Object to Scene` / `Dialogue/Create Demo Scene` / `Dialogue/Create UI Prefab`）。
 它们定义在 `Samples~/HYCSimple/**/Editor/` 下，**导入示例后才出现在用户工程里**，
 属于"示例使用者的操作指引"而非框架功能入口——此时用户看到的是中文界面，
 中文反而更符合场景。与主菜单（全英文）的取舍不同，故不强制统一。
@@ -240,3 +247,5 @@ GameObject/Scene Content/Add Component...    pri 20   见 doc14 §3.4
 - [ ] 改路径后 `grep -rn "HYC Framework/" --include="*.md" .` 找出所有文档引用并同步。
 - [ ] 更新本文件的结构图。
 - [ ] 更新 `CHANGELOG.md`（若用户可见）。
+
+

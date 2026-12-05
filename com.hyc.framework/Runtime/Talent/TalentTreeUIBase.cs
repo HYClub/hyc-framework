@@ -3,15 +3,17 @@ using UnityEngine;
 
 namespace HYC.Framework.Talent
 {
-    /// <summary>单个 slot 的三种可视状态。</summary>
+    /// <summary>单个 slot 的可视状态（四态）。按 int 序列化：既有 0/1/2 必须保持，新值追加末尾。</summary>
     public enum SlotState
     {
         /// <summary>前置未满足 / 资源不足 —— 锁定, 不可点。</summary>
-        Locked,
+        Locked = 0,
         /// <summary>可解锁 —— 高亮, 可点。</summary>
-        Available,
-        /// <summary>已解锁(点亮)。</summary>
-        Unlocked,
+        Available = 1,
+        /// <summary>已解锁且已达 <see cref="TalentNode.maxLevel"/>(点亮/完成)。</summary>
+        Unlocked = 2,
+        /// <summary>已解锁但<b>未满级</b>, 还能继续升级 —— 可点。</summary>
+        Upgradable = 3,
     }
 
     /// <summary>
@@ -87,9 +89,7 @@ namespace HYC.Framework.Talent
             {
                 var s = slots[i];
                 if (s == null || s.node == null) continue;
-                var state = runtime.IsUnlocked(s.node.id) ? SlotState.Unlocked
-                          : runtime.CanUnlock(s.node.id) ? SlotState.Available
-                          : SlotState.Locked;
+                var state = runtime.GetSlotState(s.node.id);
                 ApplySlot(s, s.node, state);
             }
         }

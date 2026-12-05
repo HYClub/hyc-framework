@@ -1,16 +1,16 @@
 # HYC Framework 文档
 
-> 对象：`com.hyc.framework/`（UPM 包 **v2.3.0**，Unity 2022.3）
+> 对象：`com.hyc.framework/`（UPM 包 **v2.4.0**，Unity 2022.3）
 > 本目录位于**仓库根**（包外），仅作文档用途，不会被 Unity 当作资源导入。
 
-> ✅ **状态**：共 46 篇，全部基于仓库源码实测撰写（先读源码再写，不编造）。每篇深度 = 架构 + 关键类 + 用法 + 坑。最后更新：2026-11-10。
+> ✅ **状态**：共 51 篇，全部基于仓库源码实测撰写（先读源码再写，不编造）。每篇深度 = 架构 + 关键类 + 用法 + 坑。最后更新：2026-11-22。
 >
 > 🎯 **要动手做事 → 直接看 [02 操作手册（按任务）](./02-操作手册-按任务.md)**。
 > 其余各篇是「机制说明」，02 篇是「照着做的步骤」。
 
-> 📦 **包内示例（Samples~）**：含 **Attr / Config / BT / Loc / Scene / Input / Cinemachine** 七块接入示例，每块配 `AI-NOTES.md`（心智模型 / 端到端步骤 / 雷区 / 验证清单）。
-> 示例自带 4 个菜单（导入后才出现）：`HYC Framework/Samples/` 下的
-> `Import HYCSimple` / `创建全部示例资产` / `BT/创建示例树并导出` / `Attr/创建示例属性资产`。
+> 📦 **包内示例（Samples~）**：含 **Attr / Config / BT / Loc / Scene / Input / Cinemachine / Talent / Dialogue** 九块接入示例，每块配 `AI-NOTES.md`（心智模型 / 端到端步骤 / 雷区 / 验证清单）。
+> 示例自带 9 个菜单（导入后才出现）：`HYC Framework/Samples/` 下的
+> `Import HYCSimple` / `创建全部示例资产` / `BT/创建示例树并导出` / `Attr/创建示例属性资产` / `Talent/创建示例天赋面板`。
 > 引入二选一：① 官方 Package Manager **Samples → HYCSimple → Import**（落 `Assets/Samples/com.hyc.framework/<版本>/HYCSimple/`，需包已解析）；
 > ② 菜单 `HYC Framework/Samples/Import HYCSimple`（全量重拷到 `Assets/HYCSimple/`，不依赖包解析）。
 > ⚠️ 别把示例拷进 `Assets/Samples/<包名>/`——那是 PM 保留区，包未解析时 Unity 不导入其内容（展开为空、不报错）。`Samples~` 不被 Unity 编译，故不计入包内 .cs 统计。
@@ -56,6 +56,7 @@
 | [11-字段类型与导出设置](./11-字段类型与导出设置.md) | 字段类型、客户端/服务端分离、导出模式（ToString/BlobString/FixedString/Member/…） |
 | [12-数据编辑与校验](./12-数据编辑与校验.md) | Data Editor 用法、检查规则、常见报错 |
 | [13-枚举配置](./13-枚举配置.md) | 枚举定义资产 → 生成 C# 枚举类 → 字段引用；**1 基**数值、Blob 里仍是 `int`、迁移要点 |
+| [17-常量配置](./17-常量配置.md) | 单配置维护常量类 / 字段 → 生成 C# 静态类；类型下拉与配置模板一致、`const`/`static readonly` 规则、生成物清理 |
 | [14-场景内容物-SceneContent](./14-场景内容物-SceneContent.md) | 关卡描述器：实例条目 + 标记组件双来源合并、内省面板、刷新/采集/导出 Blob、`SceneContentLoader` 加载 |
 | ⭐ [16-配置工厂API速查](./16-配置工厂API速查.md) | **AI / 脚本专用**：`ConfigAssetFactory` 全部公开方法的签名 / 参数 / 返回 / 异常 / 示例，含批量、幂等、默认值、只读、建模板+生成代码一条龙；末尾附审查记录 |
 
@@ -90,6 +91,9 @@
 | [59-Cinemachine分屏与双世界-使用指南](./59-Cinemachine分屏与双世界-使用指南.md) | **用法**：两条分屏路线怎么选、装配层级、`CinemachineDualView` / `ViewSplitter` / `SeamState` / `DualVariant` / `Tracker` / `Merge` API 速查、常见需求（Boss 分屏染色、压比例、斜切、香蕉变回旋镖）、11 条坑与验收清单 |
 | [60-引导与世界-Bootstrap](./60-引导与世界-Bootstrap.md) | Bootstrap、UpdateGroups、Simulation、Settings；**跨端数据加载契约（WebGL/Android 必须用 `InitializeAsync`）** |
 | [61-同步-总览](./61-同步-总览.md) | 帧同步（P1）：ITransport/Loopback、LockstepDriver 齐帧推进、`LockstepInputSystem<T>`/`LockstepLogicSystem` 继承接入、SyncRandom 确定性纪律；状态同步 P3 路线 |
+| [63-NPC交互系统](./63-NPC交互系统.md) | 对话图资产 / 等待型 Session / 条件效果注册表 / NPC 就近交互 / 场景摆点；含编辑器、示例与实现清单 |
+| [64-Dialogue编辑器-视觉对齐清单](./64-Dialogue编辑器-视觉对齐清单.md) | 对照 HTML 原型的画布/节点/连线/工具栏/页签/Inspector/底栏/minimap 差异、P0 已完成项与 P1/P2 TODO |
+| [65-Dialogue示例-生产化方案](./65-Dialogue示例-生产化方案.md) | HYC UI 示例现状；Addressables/TMP/语音/场景 GUID/测试进包的分阶段方案 |
 | [70-消息与日志](./70-消息与日志.md) | MessageEntity 单帧消息、Log 日志门面 |
 
 ### 行为树（BT）
@@ -108,9 +112,11 @@
 | [91-设置窗口-配置式分组](./91-设置窗口-配置式分组.md) | HYC Settings 两栏窗口：`[HYCSettingsGroup("分组/子分组")]` 怎么挂字段与方法、嵌套、持久化与雷区 |
 | ⭐ [92-ECS内容导出与AI调用指南](./92-ECS内容导出与AI调用指南.md) | **给 AI / CI 看**：ECS 内容导出的心智模型、`ContentExportCLI` 全部 `-executeMethod` 命令、`cli-request.json` / `last-report.json` 字段、分阶段热更新发布、坑与本版本边界 |
 | [95-CI与本地验证](./95-CI与本地验证.md) | 提交前跑什么：`verify-gate.sh` 闸门、EditMode 测试、CI 现状与开启 Unity 层 |
+| [97-错误码与诊断](./97-错误码与诊断.md) | 框架统一报错契约（`HycDiag`）：四段格式、首条全量 + 60s 汇总、严格模式、全部 `HYC/<模块>-<序号>` 错误码表与接入进度 |
 | [99-Blob-与数据约定](./99-Blob-与数据约定.md) | Blob 构建/读取约定、blittable 约束、常见坑；**「五·补 · 跨端数据加载契约」——PC/iOS/Android/WebGL 一套代码怎么写** |
 
 ### 速查索引
 | 文档 | 内容 |
 | --- | --- |
-| [100-文件与类索引](./100-文件与类索引.md) | **368 个 .cs 文件 ↔ 662 个类型**速查表（改脚本后必须更新它，数字由 `FileIndexAudit` 测试守护） |
+| [100-文件与类索引](./100-文件与类索引.md) | **404 个 .cs 文件 ↔ 745 个类型**速查表（改脚本后必须更新它，数字由 `FileIndexAudit` 测试守护） |
+

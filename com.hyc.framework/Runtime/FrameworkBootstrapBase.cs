@@ -135,7 +135,14 @@ namespace HYC.Framework.Runtime
             {
                 // 预取失败后绝不能继续建 World：此时缓存是空的，System.OnCreate 读配置/本地化/音频
                 // 会全落空并刷一片红错，真正的根因（预取失败）反而被淹没。中止引导，让错误可见。
-                Debug.LogError($"[HYC] StreamingAssets 预加载失败，已中止引导（不建 World）：{preload.Exception}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/BOOT-001",
+                    "StreamingAssets 预加载失败，已中止引导（不建 World）",
+                    "WebGL / Android 的预取是配置 / 本地化 / 音频读取的前置；预取失败时缓存为空，" +
+                    "继续建 World 会让各系统在 OnCreate 里全读空并刷一片红错，真正的根因反而被淹没。",
+                    "确认 StreamingAssets 已正确打进包体、hyc_streaming_manifest.txt 已生成；" +
+                    "PC 上预取是 no-op，走到这里说明进入了 NeedsPreload 平台分支。",
+                    original: preload.Exception);
                 yield break;
             }
 
@@ -145,7 +152,13 @@ namespace HYC.Framework.Runtime
             }
             catch (Exception ex)
             {
-                Debug.LogError($"[HYC] 引导异常：{ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/BOOT-002",
+                    "框架引导异常：World 已建但未完成装配",
+                    "建世界 / 自动装配 / BT 装载 / UI 前置 / 游戏 Configure 任一环节抛出异常；" +
+                    "异常点之后的系统不会挂进更新列表，表现为「某些系统不跑」或「配置查不到」。",
+                    "按原始异常调用栈定位第一个失败环节；若是配置 / 本地化读不到，先确认 StreamingAssets 预取与 Blob 导出。",
+                    original: ex);
             }
         }
 
@@ -321,7 +334,20 @@ namespace HYC.Framework.Runtime
             var go = new GameObject("EventSystem");
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.AddComponent<EventSystem>();
+
+#if ENABLE_INPUT_SYSTEM
+            // 新输入工程（含 Both）必须挂 InputSystemUIInputModule：StandaloneInputModule 每帧读旧的
+            // UnityEngine.Input（UpdateModule → BaseInput.mousePosition、ShouldActivateModule → GetButtonDown），
+            // 在「仅 Input System」下直接抛 InvalidOperationException，TickModules 中断 ⇒ 指针点击全失效。
+            // 只保留指针动作：键盘/手柄导航归 AbsUISystem.UpdateByFocusManager + HotkeyManager，
+            // 模块若同时接 move/submit/cancel，一次按键会走两步（模块移一次选中、框架再移一次）。
+            var module = go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            module.move = null;
+            module.submit = null;
+            module.cancel = null;
+#elif ENABLE_LEGACY_INPUT_MANAGER
             go.AddComponent<StandaloneInputModule>();
+#endif
         }
 
         /// <summary>

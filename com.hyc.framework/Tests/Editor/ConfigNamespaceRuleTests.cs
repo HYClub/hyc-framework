@@ -116,7 +116,7 @@ namespace HYC.Framework.Tests
 
             var code = ConfigTemplateCodeGen.GenerateCode(owner, out var error);
             Assert.IsNotNull(code, error ?? "GenerateCode 失败");
-            StringAssert.Contains("public NsRuleTargetConfig Drop;", code);
+            StringAssert.Contains("public DefaultCompany.config.NsRuleTargetConfig Drop;", code);
             StringAssert.DoesNotContain("StaleOldRoot", code);
             StringAssert.Contains($"namespace {ConfigDataSettings.Namespace}", code);
             // using 只允许出现当前 root 派生的命名空间或框架命名空间，不得夹带旧 root
@@ -151,7 +151,7 @@ namespace HYC.Framework.Tests
 
             var code = ConfigTemplateCodeGen.GenerateCode(owner, out var error);
             Assert.IsNotNull(code, error ?? "GenerateCode 失败");
-            StringAssert.Contains("public AudioCatalogAsset Catalog;", code);
+            StringAssert.Contains("public HYC.Framework.Audio.AudioCatalogAsset Catalog;", code);
             StringAssert.Contains("using HYC.Framework.Audio;", code);
         }
 
@@ -205,3 +205,4 @@ namespace HYC.Framework.Tests
         }
     }
 }
+

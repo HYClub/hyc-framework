@@ -79,14 +79,24 @@ namespace HYC.Framework.Sync
                     if (!type.IsDefined(typeof(UpdateInGroupAttribute), false)
                         || !type.IsDefined(typeof(UpdateBeforeAttribute), false))
                     {
-                        Debug.LogError($"[HYC.Sync] {type.Name} 缺少组特性：须声明 [UpdateInGroup(typeof(UpdateGroup_A0))] 与 [UpdateBefore(typeof(LockstepDriver))]（特性不继承，见 61 号文档）。");
+                        HYC.Framework.Diagnostics.HycDiag.Error(
+                            "HYC/SYNC-001",
+                            "同步输入系统缺少组特性：" + type.Name,
+                            "ILPP 直读具体类型特性，泛型基类上的特性不会继承；缺失会让输入推进降速或脱离固定步长。",
+                            "在系统类上显式声明 [UpdateInGroup(typeof(UpdateGroup_A0))] 与 [UpdateBefore(typeof(LockstepDriver))]（见 61 号文档）。",
+                            key: "sync:group:input:" + type.FullName);
                     }
                 }
                 else if (LogicSystemBase.IsAssignableFrom(type))
                 {
                     if (!type.IsDefined(typeof(UpdateInGroupAttribute), false))
                     {
-                        Debug.LogError($"[HYC.Sync] {type.Name} 缺少组特性：须声明 [UpdateInGroup(typeof(UpdateGroup_A3))] 或自有组（特性不继承，见 61 号文档）。");
+                        HYC.Framework.Diagnostics.HycDiag.Error(
+                            "HYC/SYNC-003",
+                            "同步逻辑系统缺少组特性：" + type.Name,
+                            "泛型基类上的 [UpdateInGroup] 不会继承到派生系统；缺失会让逻辑脱离固定步长（每帧跑）。",
+                            "显式声明 [UpdateInGroup(typeof(UpdateGroup_A3))]（或自有组），见 61 号文档。",
+                            key: "sync:group:logic:" + type.FullName);
                     }
                 }
             }

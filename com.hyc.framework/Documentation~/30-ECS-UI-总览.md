@@ -153,6 +153,10 @@ UIManager.CloseHudNotice(window);     // HUDNotice 专用
 - 切换时旧窗口 `OnViewLost()`（把所有热键 `Silence = true`），新窗口 `OnViewFocus()`（`Silence = false`）。
 - `ResetGUIInput()`：从 `Mask` 往下扫到 `HUD`，遇到第一个 `Focusable` 的就 `HotkeyManager.SetNavigateMode(true)`，否则 `false`。
 - 手柄/键盘导航由 `AbsUISystem.UpdateByFocusManager()` 驱动，只在 `Focused && HotkeyManager.IsNavigateMode` 时跑。
+- **指针（鼠标/触摸）事件由 `EventSystem` 的输入模块派发**，模块由 `FrameworkBootstrapBase.EnsureEventSystem()`
+  按工程输入设置选（新输入工程用 `InputSystemUIInputModule` 且只接指针动作）。新输入工程里挂旧
+  `StandaloneInputModule` 会每帧抛异常、`TickModules` 中断导致点击全失效——见
+  [60 引导与世界](./60-引导与世界-Bootstrap.md) 的「UI 前置：EventSystem 与输入模块」。
 
 **导航参数**（`UIManager.Setting`，默认值如下；宿主持家在引导期改字段，见 [60 引导与世界](./60-引导与世界-Bootstrap.md)）：
 
@@ -232,3 +236,16 @@ UIManager.HitTest(GameObject go, Vector2 point);  // 某个对象是否被点到
 8. **`OnSetCullingMask` / `OnRecoverCullingMask` / `UICamera` 需要宿主自己接线**；`UICamera` 没设会 fallback 到 `Camera.main`，`ResetUIFitData` 里若两个都没有会 `LogError("UIManager.ResetUIFitData : UICamera 未设置!")`。
 9. **`IGameFunctionWindow` 是空标记接口**，语义是"场景切换时强制关闭"，但需要宿主自己实现扫描逻辑（框架内没有自动关闭代码）。
 10. `MoveDirection` 枚举**不在本包内**（来自外部 Dots/Input 包），写自定义焦点导航时会用到。
+11. **移除托管系统必须用 `ComponentSystemBase` 重载（Entities 1.0.16 源码实证）**：
+    `ComponentSystemGroup.RemoveSystemFromUpdateList(SystemHandle)` **只处理 unmanaged 列表**
+    （`ComponentSystemGroup.cs:265` 只查 `m_UnmanagedSystemsToUpdate`），对托管 UI 系统是**静默 no-op**；
+    托管要 `RemoveSystemFromUpdateList(ComponentSystemBase)`（`:250`）。用错重载 ⇒ 系统从组里删不掉，
+    紧接着 `DestroySystemManaged` 把它销毁 ⇒ 组里留下 `m_StatePtr` 已释放的托管系统 ⇒ 每帧
+    `system state is not initialized or has already been destroyed`（栈全在 Entities 内部）。
+    `AddSystemToUpdateList(SystemHandle)` 对托管是可用的（内部会解析并转托管列表），但对称起见 Open 也传实例。
+12. **内嵌 UI 的更新组解析必须用「系统自己的 World」**：`AbsUISystem.Open/Close` 内部走
+    `UIManager.GetSystemGroup(World, Type)`（旧重载 `GetSystemGroup(Type)` 仍保留、等价于传 Default World）。
+    用静态 Default World 去查组，在「宿主换过 Default World」或「多 World 共存」时会把系统塞进/移除自错误的组。
+13. **常驻 UI 不要 `Close()` 后重建**：即使上面两处都修好，`DestroySystemManaged` 也不该出现在
+    「跨场景常驻的 UI」路径上。参考样例 `Hub` 的做法：**只建一次、换视图复用**
+    （`Samples~/HYCSimple/Hub/HyExampleNavHost.OpenKept`）。

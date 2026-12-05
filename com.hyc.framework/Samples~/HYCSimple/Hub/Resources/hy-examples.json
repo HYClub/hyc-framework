@@ -1,0 +1,139 @@
+{
+  "version": "1",
+  "hubScene": "Assets/HYCSimple/Hub/HyHub.unity",
+  "intro": "HYC 框架的例子总览：每个例子是一个可单独打开的场景，按建议路线串起来看。全部零美术、零 prefab，导入即可跑。",
+  "route": "数据（配置/本地化/属性）→ UI（窗口/绑定）→ 交互（输入/NPC 对话）→ AI（行为树）→ 场景（SceneContent/Cinemachine）",
+  "examples": [
+    {
+      "id": "data-config",
+      "title": "配置表：CSV → Blob → 查询",
+      "category": "数据",
+      "scene": "Assets/HYCSimple/Examples/Data/HyConfigDemo.unity",
+      "builder": "HYC.Simple.Examples.HyConfigExample",
+      "summary": "把 items.csv 读成 HycSimpleItemRow 列表 → ConfigBlobTable.Build 建索引 → ConfigRegistry.Register 注册 → 窗口按行序分页浏览，并实时显示 Contains/GetRowCount/GetRowRefAt 的返回。这是框架所有数据驱动能力的地基。",
+      "limits": "示例行是纯标量，所以值拷贝也安全；真实项目的行含 BlobString/BlobArray，取行必须按 ref 走（EA0001）。",
+      "tags": ["Config", "Blob", "ConfigRegistry", "HYC UI"]
+    },
+    {
+      "id": "data-loc",
+      "title": "本地化：一份 key，多语言文案",
+      "category": "数据",
+      "scene": "Assets/HYCSimple/Examples/Data/HyLocDemo.unity",
+      "builder": "HYC.Simple.Examples.HyLocExample",
+      "summary": "运行时用 BlobBuilder 造出 id/cn.lang/en.lang → LocalizationManager.Reload → 窗口把同一批 key 的中/英/当前语言三列并排显示，并现场切语言。演示 GetText(key,args) 的占位符与 HasKey 的存在性判断。",
+      "limits": "LocalizationManager 是进程级静态单例：宿主已有自己的本地化表时，示例只读、绝不抢表（按钮会禁用并提示）。离开例子时会还原语言码。",
+      "tags": ["Loc", "Blob", "SetLanguage", "HYC UI"]
+    },
+    {
+      "id": "data-attr",
+      "title": "属性：预设 → InitFromSet → 读写",
+      "category": "数据",
+      "scene": "Assets/HYCSimple/Examples/Data/HyAttrDemo.unity",
+      "builder": "HYC.Simple.Examples.HyAttrExample",
+      "summary": "AttributeSetAsset 挑属性并给初值 → AttributeInitializer.InitFromSet 灌进 DynamicBuffer<AttributeValue> → GameAttrBag（枚举访问器）读写 → 底栏同时展示 AttributeStore 的 ulong 通道。窗口里能加血/扣血/改移速/重置。",
+      "limits": "Float 的 raw 是 double 的位模式（DoubleToInt64Bits），不是 float 位模式；运行期 Set 不钳制，HP 可以被打成负数。",
+      "tags": ["Attr", "IBufferElementData", "FNV-1a", "HYC UI"]
+    },
+    {
+      "id": "input-demo",
+      "title": "输入组件化：A0 写组件 → B9 读快照",
+      "category": "交互",
+      "scene": "Assets/HYCSimple/Examples/Input/HyInputDemo.unity",
+      "builder": "HYC.Simple.Examples.HyInputExample",
+      "summary": "InputActionAsset（UI/Sense 两个 map）→ InputPlayerRegistry 注册玩家实体与独占资产实例 → InputComponentDriverSystem（A0）每帧把输入写进 UIInputComponent/SenseInputComponent → 窗口在 B9 之后读到最新值。表里同时显示数值与边沿（justPressed/justReleased）。",
+      "limits": "输入资产为了零依赖走代码构造（SampleInputAssetBuilder），真实项目应在 Input System 编辑器里编 .inputactions 再用 InputComponentMapping 生成组件。每名玩家必须独占一份资产实例，否则边沿会跨玩家串味。",
+      "tags": ["Input", "IComponentData", "A0/B9", "HYC UI"]
+    },
+    {
+      "id": "bt-ai",
+      "title": "行为树：敌人 AI（Selector / Sequence / GameCustom）",
+      "category": "AI",
+      "scene": "Assets/HYCSimple/Examples/BT/HyBTDemo.unity",
+      "builder": "HYC.Simple.Examples.BT.HyBTExample",
+      "summary": "BTBlobLoader.LoadAll 读 StreamingAssets/BTBlob → BTManager.Register → 实体挂 RunningBT{TreeId} → BTInterpreterSystem(A3) 逐帧 Tick。窗口把树按层级摊开（节点类型 + GameCustom 的 subType），并实时显示每个节点的运行时状态；可暂停/切频率/重置实体。",
+      "limits": "读树结构需要 unsafe（BTManager.TryGet 返回裸指针），所以本例子单独一个 asmdef 且 allowUnsafeCode=true；根样例程序集仍是 false，宿主无需开 unsafe。树必须先导出 Blob（菜单 HYC Framework/Samples/BT/创建示例树并导出）。",
+      "tags": ["BT", "Blob", "GameCustom", "unsafe", "HYC UI"]
+    },
+    {
+      "id": "scene-content",
+      "title": "场景内容物：导出 blob → 按业务 key 加载",
+      "category": "场景",
+      "scene": "Assets/HYCSimple/Examples/SceneContent/HySceneContentDemo.unity",
+      "builder": "HYC.Simple.Examples.SceneContent.HySceneContentExample",
+      "prep": "HYC.Simple.Examples.SceneContent.Editor.HySceneContentPrep.Prepare",
+      "summary": "编辑器期：关卡 prefab 挂标记组件（ISceneContentMarker + ISceneContentMarkerPayload）→ SceneContentExporter.Export(prefab, \"hy/level-demo\") 写 <guid>.blob + index.json；运行期：SceneContentLoader.LoadByKey(业务 key) 逐条回调 spawner，本例把三个宝箱生成成方块。",
+      "limits": "建类型/加字段/导出都在 Editor 程序集，运行期只能加载已导出产物；payload 的 NativeArray 只在 Spawn 调用期内有效；identity 只用业务 key，禁止硬编码 GUID。",
+      "tags": ["SceneContent", "Blob", "ISceneContentMarker", "HYC UI"]
+    },
+    {
+      "id": "talent-demo",
+      "title": "天赋树：四态 / 前置 / 消耗",
+      "category": "系统",
+      "scene": "Assets/HYCSimple/Examples/Talent/HyTalentDemo.unity",
+      "builder": "HYC.Simple.Examples.Talent.HyTalentExample",
+      "summary": "内存构造 TalentTreeAsset（火球术 → 灼烧(3级) → 点燃）→ TalentTree.Build → TalentRuntime.Bind + 自定义 ITalentResourceProvider（8 点）→ 表格实时显示 GetSlotState 四态、前置、消耗，可解锁/升级/加点/重置。",
+      "limits": "TalentRuntime 是 sealed（不要按文档继承）；视图 TalentTreeView 需要逐张卡片手工建，本例只演逻辑不画卡片；运行期不能把树持久化成资产。",
+      "tags": ["Talent", "SlotState", "ITalentResourceProvider", "HYC UI"]
+    },
+    {
+      "id": "reddot-demo",
+      "title": "红点树：叶子打标，父级自动聚合",
+      "category": "系统",
+      "scene": "Assets/HYCSimple/Examples/RedDot/HyRedDotDemo.unity",
+      "builder": "HYC.Simple.Examples.RedDot.HyRedDotExample",
+      "summary": "注册一棵三层树（系统通知 → 邮件/任务/成就）→ 只给叶子 SetCount/Mark → 父节点自动聚合 IsActive/GetCount；表格同时显示聚合值与自有值，并展示 OnChanged 事件。",
+      "limits": "键只能是 int（new RedDotKey(id)）；进程级静态结构、主线程使用；Clear() 不退订 OnChanged，窗口自己退订；Consume 与 ConsumeWithChildren 语义不同。",
+      "tags": ["RedDot", "聚合", "OnChanged", "HYC UI"]
+    },
+    {
+      "id": "save-demo",
+      "title": "存档：类型即键（原子写 / 坏档保护）",
+      "category": "系统",
+      "scene": "Assets/HYCSimple/Examples/Save/HySaveDemo.unity",
+      "builder": "HYC.Simple.Examples.Save.HySaveExample",
+      "summary": "SaveManager.Save<T> 把一个 HySaveDemoData 写进 <persistentDataPath>/Save/<类型全名>.dat；Get/GetOrCreate/Has/Delete 全链路可点。窗口显示落盘路径、读回值与 FormatVersion。",
+      "limits": "没有「传 JSON 字符串」的入口；没有版本迁移接口（FormatVersion 不符按坏档处理）；文件名键是类型全名，改命名空间/类名等于换存档键；Get 每次读盘无缓存。",
+      "tags": ["Save", "原子写", "坏档保护", "HYC UI"]
+    },
+    {
+      "id": "settings-demo",
+      "title": "运行时设置：默认值 + 玩家选择持久化",
+      "category": "系统",
+      "scene": "Assets/HYCSimple/Examples/Settings/HySettingsDemo.unity",
+      "builder": "HYC.Simple.Examples.Settings.HySettingsExample",
+      "summary": "读 FrameworkSettings.Instance 的默认值 → 改帧率/垂直同步/静音/语言并立即应用（Application.targetFrameRate / QualitySettings.vSyncCount / AudioListener.volume / LocalizationManager）→ 用 SaveManager 持久化 HyPlayerSettings。",
+      "limits": "HYC Settings 编辑器窗口在 Editor 程序集，运行时不存在，别拿它当游戏内设置界面；出包后 Resources 资产只读，玩家选择必须自己存（本例用 SaveManager）。",
+      "tags": ["Settings", "FrameworkSettings", "SaveManager", "HYC UI"]
+    },
+    {
+      "id": "ui-dialogue",
+      "title": "NPC 对话与交互（HYC UI 弹窗）",
+      "category": "交互",
+      "scene": "Assets/HYCSimple/Dialogue/DemoAssets/DialogueDemo.unity",
+      "builder": "",
+      "summary": "接近玛拉按 E 打开对话：DialogueManager 启动 Session → BaseDialogSystem<Binder> 显示台词与选项 → 条件分支（声望 12/4）→ 结束落存档。UI 走 HYC 弹窗系统，界面代码搭。",
+      "limits": "按 E 需要键盘焦点在 Game 视图；默认走代码 Canvas，勾 useUiManager 才是 Addressables 正式链路。",
+      "tags": ["Dialogue", "NPC", "Save", "HYC UI"]
+    },
+    {
+      "id": "scene-split",
+      "title": "Cinemachine：同世界双人分屏",
+      "category": "场景",
+      "scene": "Assets/HYCSimple/Cinemachine/Scenes/SameWorldSplitDemo.unity",
+      "builder": "",
+      "summary": "一个大地图 + 红蓝两个角色，两台相机各跟一个，接缝合成后左右两半是同一张地图的不同视角；Game 视图可直接拖接缝与角色。",
+      "limits": "打开场景时 Hierarchy 只有一个空物体是正常的——相机/台子都在 Awake 里现搭；需要 Game 视图有焦点才能拖接缝。",
+      "tags": ["Cinemachine", "Composite", "分屏"]
+    },
+    {
+      "id": "scene-dual",
+      "title": "Cinemachine：同场景视觉分叉",
+      "category": "场景",
+      "scene": "Assets/HYCSimple/Cinemachine/Scenes/DualStyleSplitDemo.unity",
+      "builder": "",
+      "summary": "一份场景、同一位置：左半边的方块是红色 Cube、右半边是绿色 Sphere，靠层切分 + CinemachineDualVariant 逐像素切换，没有一行交叉检测代码。",
+      "limits": "固定机位（AutoFraming=false），所以只能溶化不能并拢；层用无名层 28/29，不需要改 Tags and Layers。",
+      "tags": ["Cinemachine", "DualVariant", "双世界"]
+    }
+  ]
+}

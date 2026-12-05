@@ -559,6 +559,10 @@ namespace HYC.Framework.Config.Editor
                 enumRefClassName = fs.enumRefClassName ?? "",
                 readOnly = fs.readOnly,
                 useDefault = fs.useDefault,
+                useConstantDefault = fs.useConstantDefault,
+                constantCatalog = fs.constantCatalog,
+                constantClassName = fs.constantClassName ?? "",
+                constantFieldName = fs.constantFieldName ?? "",
                 defaultNumber = fs.defaultNumber,
                 defaultEnumValue = fs.defaultEnumValue,
                 defaultReal = fs.defaultReal,
@@ -608,6 +612,10 @@ namespace HYC.Framework.Config.Editor
                     isList = baseField.isList,
                     enumRefClassName = baseField.enumRefClassName ?? "",
                     useDefault = true,
+                    useConstantDefault = fs.useConstantDefault,
+                    constantCatalog = fs.constantCatalog,
+                    constantClassName = fs.constantClassName ?? "",
+                    constantFieldName = fs.constantFieldName ?? "",
                     defaultNumber = fs.defaultNumber,
                     defaultEnumValue = fs.defaultEnumValue,
                     defaultReal = fs.defaultReal,
@@ -795,6 +803,12 @@ namespace HYC.Framework.Config.Editor
         public bool defaultFlag;
         public string defaultText;
 
+        /// <summary>默认值改用常量系统（自动置 useDefault；常量类需先在 Constants Editor 生成）。</summary>
+        public bool useConstantDefault;
+        public HYC.Framework.Constants.ConstantCatalog constantCatalog;
+        public string constantClassName;
+        public string constantFieldName;
+
         /// <summary>
         /// 自引用字段标记：由 <c>SelfReference(name)</c> 置位，建模板时解析成
         /// 「当前命名空间 + 本模板 className」，模板与生成代码都还不存在也能建字段。
@@ -811,6 +825,21 @@ namespace HYC.Framework.Config.Editor
 
         /// <summary>设为列表字段（列表字段不支持默认值）。</summary>
         public TemplateFieldSpec AsList(bool value = true) { isList = value; return this; }
+
+        /// <summary>
+        /// 默认值改用常量：字段类型必须与常量类型匹配（字符串族按 string 兼容）。
+        /// 常量类需要先在 <c>HYC Framework/Config/Constants Editor</c> 生成 C# 代码，否则配置生成会拦截。
+        /// </summary>
+        public TemplateFieldSpec ConstantDefault(HYC.Framework.Constants.ConstantCatalog catalog,
+            string className, string fieldName)
+        {
+            useDefault = true;
+            useConstantDefault = true;
+            constantCatalog = catalog;
+            constantClassName = className ?? "";
+            constantFieldName = fieldName ?? "";
+            return this;
+        }
 
         // ---------- 按类型的静态工厂（默认值按真实类型传，自动落槽） ----------
 
@@ -975,6 +1004,7 @@ namespace HYC.Framework.Config.Editor
         public static TemplateFieldSpec Vector3(string name) => Of(name, ConfigFieldType.Vector3);
         public static TemplateFieldSpec Color(string name) => Of(name, ConfigFieldType.Color);
         public static TemplateFieldSpec BehaviourTree(string name) => Of(name, ConfigFieldType.BehaviourTree);
+        public static TemplateFieldSpec DialogueTree(string name) => Of(name, ConfigFieldType.DialogueTree);
 
         private static TemplateFieldSpec NumberSpec(string name, ConfigFieldType type, long? defaultValue)
         {

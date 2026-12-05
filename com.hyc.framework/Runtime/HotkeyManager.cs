@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -89,7 +89,13 @@ namespace HYC.Framework.Input
             var inputAction = ResolveAction(actionName);
             if (inputAction == null)
             {
-                Debug.LogError($"RegisterHotkey failed, action not found: {actionName}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/HOTKEY-001",
+                    "注册热键失败：InputAsset 里找不到动作 \"" + actionName + "\"",
+                    "HotkeyManager 只在「UI」action map 里解析动作；动作名拼错、map 不对、" +
+                    "或宿主覆盖 BindHotkeyAsset 后没绑该动作都会走到这里。",
+                    "检查 HotkeyActionNames 常量与你的 InputActionAsset；自定义资产要包含同名动作，否则该热键静默不触发。",
+                    key: "hotkey:" + actionName);
                 return new HotkeyHandle { ID = 0 };
             }
 

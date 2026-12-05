@@ -40,7 +40,11 @@ namespace HYC.Framework.SceneContent
         {
             if (string.IsNullOrEmpty(key))
             {
-                Debug.LogError("[SceneContent] 业务 key 为空，无法加载关卡内容。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/SCENE-001",
+                    "业务 key 为空，无法加载关卡内容",
+                    "LoadByKey 的运行期身份是业务 key（关卡配置里的 MapAddress / 配置 id / 资产名），不是资产 GUID。",
+                    "把调用方手里本来就有的业务 key 传进来；不要手抄 GUID。");
                 return false;
             }
 
@@ -48,9 +52,12 @@ namespace HYC.Framework.SceneContent
             var text = StreamingAssets.ReadText(SceneContentManifest.RelativePath);
             if (string.IsNullOrEmpty(text))
             {
-                Debug.LogError($"[SceneContent] 找不到映射清单 {SceneContentManifest.RelativePath}。" +
-                               "请先在编辑器运行 HYC Framework/Scene Content/Export Blob（或 Export All Blobs）；" +
-                               "WebGL / Android 还需确认已完成 StreamingAssets 预取（FrameworkBootstrap.InitializeAsync）。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/SCENE-002",
+                    "找不到 SceneContent 映射清单 " + SceneContentManifest.RelativePath,
+                    "客户端包体里没有清单：要么没导出过 Blob，要么 WebGL / Android 上预取没完成。",
+                    "先在编辑器执行 HYC Framework/Scene Content/Export Blob（或 Export All Blobs）；" +
+                    "WebGL / Android 还要确认走的是 FrameworkBootstrap.InitializeAsync（会预取 StreamingAssets）。");
                 return false;
             }
 
@@ -63,13 +70,24 @@ namespace HYC.Framework.SceneContent
             }
             catch (System.Exception e)
             {
-                Debug.LogError($"[SceneContent] 映射清单解析失败（{SceneContentManifest.RelativePath}）：{e.Message}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/SCENE-003",
+                    "SceneContent 映射清单解析失败：" + SceneContentManifest.RelativePath,
+                    "清单不是合法 JSON（被外部工具改坏 / 手工编辑 / 写入中断），或结构与 ManifestVersion 不符。",
+                    "删除该清单后重新执行 Export Blob；不要手工编辑 StreamingAssets 下的导出物。",
+                    key: "scenec:manifest",
+                    original: e);
                 return false;
             }
 
             if (manifest == null || manifest.entries == null || manifest.entries.Count == 0)
             {
-                Debug.LogError($"[SceneContent] 映射清单为空（{SceneContentManifest.RelativePath}），没有可用业务 key。请重新导出 Blob。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/SCENE-004",
+                    "SceneContent 映射清单为空：" + SceneContentManifest.RelativePath,
+                    "没有任何「业务 key → GUID」条目，所有 LoadByKey 都不可能命中。",
+                    "至少导出一个关卡（导出时传业务 key 或让资产有 Addressables 地址 / 资产名），再重新导出清单。",
+                    key: "scenec:manifest");
                 return false;
             }
 
@@ -87,8 +105,13 @@ namespace HYC.Framework.SceneContent
                 if (i > 0) sb.Append(", ");
                 sb.Append(manifest.entries[i] != null ? manifest.entries[i].key : "<null>");
             }
-            Debug.LogError($"[SceneContent] 业务 key「{key}」不在映射清单里。可用 key：{sb}。" +
-                           "请检查导出时的 alias / Addressables 地址 / 资产名，或重新运行 Export Blob。");
+            HYC.Framework.Diagnostics.HycDiag.Error(
+                "HYC/SCENE-005",
+                "业务 key「" + key + "」不在映射清单里（清单共 " + manifest.entries.Count + " 条）",
+                "可用 key：" + sb.ToString() + "。" +
+                "key 由导出期决定（显式 alias > Addressables 地址 > 资产名），运行期不认资产 GUID。",
+                "核对导出时用的 alias / 地址 / 资产名，或重新运行 Export Blob；不要硬编码 GUID。",
+                key: "scenec:key:" + key);
             return false;
         }
 

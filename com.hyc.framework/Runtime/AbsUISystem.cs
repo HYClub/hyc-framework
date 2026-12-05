@@ -1,4 +1,4 @@
-﻿using HYC.Framework.Dots;
+using HYC.Framework.Dots;
 using HYC.Framework.Input;
 using HYC.Framework.RedDot;
 using System;
@@ -315,7 +315,12 @@ namespace HYC.Framework.UI
             if (!typeof(AbsUISystem).IsAssignableFrom(type))
                 throw new Exception($"{type} 不是一个AbsUISystem的子类!");
 
-            var group = UIManager.GetSystemGroup(type);
+            var group = UIManager.GetSystemGroup(World, type);
+            if (group == null)
+            {
+                Debug.LogError("打开 " + type.Name + " 失败 : 该 World 里找不到 UIGroup（先 GetOrCreateSystemManaged<UIGroup>()）");
+                return null;
+            }
             var child = (AbsUISystem)World.CreateSystemManaged(type);
             child.Mode = UIMode.Embedded;
 
@@ -327,7 +332,7 @@ namespace HYC.Framework.UI
 
             _embedList.Add(child);
             _embedMap.Add(child, state);
-            group.AddSystemToUpdateList(child.SystemHandle);
+            group.AddSystemToUpdateList(child);
             child.SetCloseHandler(() => Close(child));
 
             if (state.View != null)
@@ -376,8 +381,16 @@ namespace HYC.Framework.UI
 
             child.OnViewClose();
 
-            var group = UIManager.GetSystemGroup(child.GetType());
-            group.RemoveSystemFromUpdateList(child.SystemHandle);
+            var group = UIManager.GetSystemGroup(child.World, child.GetType());
+            if (group != null)
+            {
+                // ⚠️ 必须用 ComponentSystemBase 重载：Entities 1.0.16 的
+                // RemoveSystemFromUpdateList(SystemHandle) 只删 unmanaged 列表，对**托管系统是静默 no-op**
+                // （ComponentSystemGroup.cs 源码实证）。用 handle 重载 ⇒ 系统从组里删不掉，
+                // 随后 DestroySystemManaged 把它销毁 ⇒ 组里留下 m_StatePtr 已释放的托管系统，
+                // 每帧 `system state is not initialized or has already been destroyed`。
+                group.RemoveSystemFromUpdateList(child);
+            }
 
             if (_embedMap.TryGetValue(child, out var state))
             {
@@ -397,7 +410,16 @@ namespace HYC.Framework.UI
             if (child.SystemHandle != SystemHandle.Null)
             {
                 try { World.DestroySystemManaged(child); }
-                catch (Exception e) { Debug.LogWarning(e.Message); }
+                catch (Exception e)
+                {
+                    HYC.Framework.Diagnostics.HycDiag.Warn(
+                        "HYC/UI-002",
+                        "销毁内嵌 UI 系统失败（已继续清理引用）：" + child.GetType().Name,
+                        "系统可能已被销毁或已不在该 World；引用清理照常继续，不会留下可见窗口。",
+                        "若该内嵌 UI 反复出现，检查是否有别处提前销毁了同一系统。",
+                        key: "ui:destroysystem:" + child.GetType().Name,
+                        original: e);
+                }
             }
         }
 

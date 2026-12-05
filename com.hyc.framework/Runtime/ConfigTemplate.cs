@@ -65,6 +65,12 @@ namespace HYC.Framework.Config
         /// <c>wwise:&lt;事件名&gt;</c> 走 Wwise。前缀决定路由，切后端不改配置表。
         /// </summary>
         AudioEvent,
+        /// <summary>
+        /// 对话/交互树引用（生成 long 字段 + [DialogueTreeField]；存
+        /// <see cref="Dialogue.DialogueTreeAsset.dialogueId"/>，运行时经 DialogueManager 启动）。
+        /// <para>必须追加在枚举末尾：该枚举按 int 序列化，插到中间会改变既有序号、破坏已有模板。</para>
+        /// </summary>
+        DialogueTree,
     }
 
     /// <summary>
@@ -248,6 +254,24 @@ namespace HYC.Framework.Config
         public bool defaultFlag;
         /// <summary>字符串族（String / LocalizedKey / Addressable / AudioEvent）的默认值。</summary>
         public string defaultText = "";
+
+        /// <summary>
+        /// 默认值来源切换：<c>true</c> = 使用常量系统里的常量（忽略上面的字面量值槽），
+        /// <c>false</c> = 使用字面量槽。仅在 <see cref="useDefault"/> 为 true 时生效。
+        /// </summary>
+        public bool useConstantDefault;
+
+        /// <summary>
+        /// 常量所属的 <c>ConstantCatalog</c> 资产。存资产引用而不是只存类名，
+        /// 便于多个 catalog 时消歧、资产移动/删除后可校验；生成代码只用类名 + 字段名。
+        /// </summary>
+        public HYC.Framework.Constants.ConstantCatalog constantCatalog;
+
+        /// <summary>常量类名（<c>ConstantClass.className</c>），与 <see cref="constantCatalog"/> 一起定位常量。</summary>
+        public string constantClassName = "";
+
+        /// <summary>常量字段名（<c>ConstantField.name</c>），与 <see cref="constantClassName"/> 一起定位常量。</summary>
+        public string constantFieldName = "";
     }
 
     /// <summary>

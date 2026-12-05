@@ -93,6 +93,7 @@ namespace HYC.Framework.Config.Editor
                 guiField.Line = field.GetCustomAttributes(typeof(LineAttribute), true).Length > 0;
                 guiField.IsLocKey = field.GetCustomAttributes(typeof(LocKeyAttribute), true).Length > 0;
                 guiField.IsBehaviourTree = field.GetCustomAttributes(typeof(BehaviourTreeFieldAttribute), true).Length > 0;
+                guiField.IsDialogueTree = field.GetCustomAttributes(typeof(DialogueTreeFieldAttribute), true).Length > 0;
                 guiField.IsAddressable = field.GetCustomAttributes(typeof(AddressableFieldAttribute), true).Length > 0;
                 guiField.IsAudioField = field.GetCustomAttributes(typeof(AudioFieldAttribute), true).Length > 0;
                 // [Header("…")]：Unity 只在默认 PropertyField 流程里画它，

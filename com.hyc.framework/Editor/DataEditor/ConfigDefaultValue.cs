@@ -7,10 +7,12 @@ namespace HYC.Framework.Config.Editor
     /// </summary>
     public static class ConfigDefaultValue
     {
-        /// <summary>该字段能否设置默认值（列表一律不支持）。</summary>
+        /// <summary>该字段能否设置默认值（列表一律不支持；常量模式按常量类型白名单判断）。</summary>
         public static bool IsSupported(HYC.Framework.Config.ConfigTemplateField f)
             => f != null && !f.isList
-               && HYC.Framework.Config.ConfigFieldTypes.SupportsDefaultValue(f.type);
+               && (f.useConstantDefault
+                   ? HYC.Framework.Constants.Editor.ConstantCodeGen.CanUseConstant(f.type)
+                   : HYC.Framework.Config.ConfigFieldTypes.SupportsDefaultValue(f.type));
 
         /// <summary>
         /// 枚举默认值按数值反查成员名（数值由 <see cref="HYC.Framework.Config.ConfigEnumDefinition.ValueOf"/> 分配）。
@@ -47,6 +49,10 @@ namespace HYC.Framework.Config.Editor
                 isList = baseField.isList,
                 enumRefClassName = baseField.enumRefClassName,
                 useDefault = true,
+                useConstantDefault = overrideEntry.useConstantDefault,
+                constantCatalog = overrideEntry.constantCatalog,
+                constantClassName = overrideEntry.constantClassName ?? "",
+                constantFieldName = overrideEntry.constantFieldName ?? "",
                 defaultNumber = overrideEntry.defaultNumber,
                 defaultEnumValue = overrideEntry.defaultEnumValue,
                 defaultReal = overrideEntry.defaultReal,
@@ -77,12 +83,14 @@ namespace HYC.Framework.Config.Editor
                 error = "基类字段已勾选只读，不可覆盖默认值，请取消该覆盖";
                 return false;
             }
-            if (!IsSupported(baseField))
+
+            var snapshot = MakeOverrideSnapshot(baseField, overrideEntry);
+            if (!IsSupported(snapshot))
             {
-                error = baseField.isList ? "列表字段不支持默认值覆盖" : $"类型 {baseField.type} 不支持默认值覆盖";
+                error = snapshot.isList ? "列表字段不支持默认值覆盖" : $"类型 {snapshot.type} 不支持默认值覆盖";
                 return false;
             }
-            return TryValidate(MakeOverrideSnapshot(baseField, overrideEntry), out error);
+            return TryValidate(snapshot, out error);
         }
 
         /// <summary>校验默认值能否安全落成字段初始化器；未启用默认值恒通过。</summary>
@@ -91,6 +99,9 @@ namespace HYC.Framework.Config.Editor
             error = null;
             if (f == null || !f.useDefault)
                 return true;
+
+            if (f.useConstantDefault)
+                return TryValidateConstant(f, out error);
 
             if (!IsSupported(f))
             {
@@ -149,14 +160,121 @@ namespace HYC.Framework.Config.Editor
             return true;
         }
 
+        // ---------------------------------------------------------------- 常量默认值
+
+        /// <summary>
+        /// 解析常量默认值：校验常量存在、字段类型匹配、常量自身值合法。
+        /// 只做「引用是否有效」，不要求常量类已生成 C#（生成前置检查见 <see cref="ValidateConstantGenerated"/>）。
+        /// </summary>
+        public static bool TryResolveConstant(HYC.Framework.Config.ConfigTemplateField f,
+            out HYC.Framework.Constants.Editor.ConstantCodeGen.ConstantRef resolved, out string error)
+        {
+            resolved = default;
+            error = null;
+            if (f == null)
+            {
+                error = "字段为空";
+                return false;
+            }
+
+            var className = (f.constantClassName ?? "").Trim();
+            var fieldName = (f.constantFieldName ?? "").Trim();
+            if (!HYC.Framework.Constants.Editor.ConstantCodeGen.TryResolveConstant(
+                    f.constantCatalog, className, fieldName, out resolved, out error))
+                return false;
+
+            if (!HYC.Framework.Constants.Editor.ConstantCodeGen.IsTypeCompatible(f.type, resolved.field.type))
+            {
+                error = $"字段类型 {f.type} 与常量 {className}.{fieldName} 的类型 {resolved.field.type} 不匹配";
+                return false;
+            }
+            if (!HYC.Framework.Constants.Editor.ConstantCodeGen.ValidateField(resolved.field, out var fieldError))
+            {
+                error = $"常量 {className}.{fieldName} 的值无效：{fieldError}";
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>常量默认值校验（不含「常量类已生成」检查，便于模板先建后生成）。</summary>
+        public static bool TryValidateConstant(HYC.Framework.Config.ConfigTemplateField f, out string error)
+        {
+            error = null;
+            if (f == null || !f.useDefault || !f.useConstantDefault)
+                return true;
+            if (f.isList)
+            {
+                error = "列表字段不支持常量默认值";
+                return false;
+            }
+            if (!HYC.Framework.Constants.Editor.ConstantCodeGen.CanUseConstant(f.type))
+            {
+                error = $"类型 {f.type} 不支持常量默认值（Char / Decimal / 引用 / 枚举 / 资源对象等）";
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(f.constantClassName) || string.IsNullOrWhiteSpace(f.constantFieldName))
+            {
+                error = "未选择常量";
+                return false;
+            }
+            return TryResolveConstant(f, out _, out error);
+        }
+
+        /// <summary>
+        /// 生成配置代码前的硬校验：引用的常量类必须已经生成 C# 文件，
+        /// 否则配置生成物会引用一个不存在的类型。模板可以先建，生成前必须先到 Constants Editor 生成。
+        /// </summary>
+        public static bool ValidateConstantGenerated(HYC.Framework.Config.ConfigTemplateField f, out string error)
+        {
+            error = null;
+            if (f == null || !f.useDefault || !f.useConstantDefault)
+                return true;
+            if (!TryResolveConstant(f, out var resolved, out error))
+                return false;
+            if (!HYC.Framework.Constants.Editor.ConstantCodeGen.IsGenerated(resolved.cls, resolved.field))
+            {
+                error = $"常量类 {resolved.cls.className} 的生成文件缺少字段 {resolved.field.name}"
+                        + "（或命名空间已变）；请到 HYC Framework/Config/Constants Editor 重新生成常量";
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>UI 展示用：当前常量默认值的短名（未选择/为空时给占位）。</summary>
+        public static string ConstantDisplay(HYC.Framework.Config.ConfigTemplateField f)
+        {
+            if (f == null || !f.useConstantDefault)
+                return "";
+            var className = (f.constantClassName ?? "").Trim();
+            var fieldName = (f.constantFieldName ?? "").Trim();
+            if (string.IsNullOrEmpty(className) || string.IsNullOrEmpty(fieldName))
+                return "（未选择常量）";
+            return className + "." + fieldName;
+        }
+
         /// <summary>
         /// 生成 C# 字面量。前置条件：<see cref="TryValidate"/> 通过。
         /// declaredTypeName 取生成器解析出的字段类型名（枚举为带命名空间的枚举类名）。
         /// </summary>
         public static string FormatLiteral(HYC.Framework.Config.ConfigTemplateField f, string declaredTypeName)
+            => FormatLiteral(f, declaredTypeName, null);
+
+        /// <summary>
+        /// 生成 C# 字面量；<paramref name="constantsNamespace"/> 供常量默认值使用（null = 取当前生成 root 的 Constants 命名空间）。
+        /// </summary>
+        public static string FormatLiteral(HYC.Framework.Config.ConfigTemplateField f, string declaredTypeName,
+            string constantsNamespace)
         {
             if (f == null || !f.useDefault)
                 return "default";
+
+            if (f.useConstantDefault)
+            {
+                if (!TryResolveConstant(f, out var constant, out _))
+                    return "default";
+                return HYC.Framework.Constants.Editor.ConstantCodeGen.ConstantExpression(
+                    constant.cls, constant.field, constantsNamespace);
+            }
 
             var slot = HYC.Framework.Config.ConfigFieldTypes.DefaultSlotOf(f.type);
             switch (slot)

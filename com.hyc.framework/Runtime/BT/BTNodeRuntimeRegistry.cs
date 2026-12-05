@@ -46,7 +46,13 @@ namespace HYC.Framework.BT
                 catch (ReflectionTypeLoadException) { continue; }
                 catch (Exception ex)
                 {
-                    Debug.LogWarning($"[BT] 扫描程序集 {asm.GetName().Name} 的类型失败，已跳过：{ex.GetType().Name}: {ex.Message}");
+                    HYC.Framework.Diagnostics.HycDiag.Warn(
+                        "HYC/BT-001",
+                        "扫描程序集类型失败，已跳过：" + asm.GetName().Name,
+                        "程序集里存在依赖缺失的类型（可选依赖未加载）时 GetTypes 会抛异常；跳过不影响其他程序集。",
+                        "若该程序集里应有自定义节点，检查其依赖是否齐全。",
+                        key: "bt:asm:" + asm.GetName().Name,
+                        original: ex);
                     continue;
                 }
 
@@ -64,11 +70,14 @@ namespace HYC.Framework.BT
                         {
                             if (prev.TreeKind != node.TreeKind || prev.GetType() != node.GetType())
                             {
-                                Debug.LogError(
-                                    $"[BT] 自定义节点子类型 {node.SubType} 被重复占用：" +
-                                    $"{prev.GetType().Name}（{prev.TreeKind}）与 {node.GetType().Name}（{node.TreeKind}）。" +
-                                    "复合键注册表不受影响，但「按子类型回退分发」将固定使用先注册的那个。" +
-                                    "请为不同树类型分配不同 SubType。");
+                                HYC.Framework.Diagnostics.HycDiag.Error(
+                                    "HYC/BT-002",
+                                    "自定义节点子类型 " + node.SubType + " 被重复占用：" +
+                                    prev.GetType().Name + "（" + prev.TreeKind + "）与 " +
+                                    node.GetType().Name + "（" + node.TreeKind + "）",
+                                    "复合键 (TreeKind, SubType) 注册表不受影响，但「按子类型回退分发」会固定使用先注册的那个。",
+                                    "为不同树类型的自定义节点分配不同的 SubType。",
+                                    key: "bt:subtype:" + node.SubType);
                                 continue;
                             }
                         }
@@ -78,7 +87,13 @@ namespace HYC.Framework.BT
                     {
                         // 这里绝不能静默吞：实例化失败（缺构造函数/依赖）会让该节点在所有树里
                         // 静默变成永远 Failed，排查时毫无线索。
-                        Debug.LogError($"[BT] 自定义节点 {t.FullName} 实例化失败，已跳过注册（该节点将在执行时返回 Failed）：{ex.GetType().Name}: {ex.Message}");
+                        HYC.Framework.Diagnostics.HycDiag.Error(
+                            "HYC/BT-003",
+                            "自定义节点实例化失败，已跳过注册：" + t.FullName,
+                            "该节点缺无参构造函数，或构造函数里抛异常；运行到它时会永远返回 Failed，排查时没有线索。",
+                            "给自定义节点加无参构造；构造里不要做 IO / 依赖解析，放到 OnStart 里。",
+                            key: "bt:ctor:" + t.FullName,
+                            original: ex);
                     }
                 }
             }

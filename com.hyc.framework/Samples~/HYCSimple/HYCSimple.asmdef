@@ -8,6 +8,9 @@
     "Unity.InputSystem",
     "Unity.Mathematics",
     "HYC.Framework.Runtime",
+    "UnityEngine.UI",
+    "Unity.Addressables",
+    "Unity.ResourceManager",
     "HYC_Simple_Input_UI",
     "HYC_Simple_Input_Sense"
   ],
@@ -21,3 +24,5 @@
   "versionDefines": [],
   "noEngineReferences": false
 }
+
+

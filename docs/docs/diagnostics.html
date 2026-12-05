@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>错误码与诊断 · HYC Framework</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/vendor/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="hamburger" id="hamburger" aria-label="菜单">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HY</span> HYC Framework <small>使用文档</small></a>
+  <div class="header-search">
+    <span class="search-ic">⌕</span>
+    <input id="searchInput" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-label="搜索文档">
+    <kbd>/</kbd>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+  <div class="header-spacer"></div>
+  <span class="version-badge">v3.0.0 · Unity 2022.3</span>
+  <a class="icon-btn" href="https://github.com/HYClub/hyc-framework" target="_blank" rel="noopener" title="GitHub 仓库" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  <button class="icon-btn search-toggle" id="searchToggle" title="搜索" aria-label="搜索">⌕</button>
+  <button class="theme-toggle" id="themeToggle" title="切换主题">☾</button>
+</header>
+
+<div class="site-notice">
+  <span class="notice-ic">◆</span>
+  <span class="notice-text"><b>持续开发中</b> · 当前为非稳定版本 —— 抢先体验必须到 <a href="https://github.com/HYClub/hyc-framework/discussions/1" target="_blank" rel="noopener">Discussions</a> 联系作者</span>
+</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><nav id="nav"></nav></aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <main class="main"><div class="content">
+    <h1>错误码与诊断</h1>
+    <p class="lead">框架统一报错契约：<b>不再把第三方异常原文丢给宿主</b>，而是打成「现象 / 定位 / 原因 / 修法」四段，并按错误码聚合。</p>
+    <p class="subtitle">命名空间 <code>HYC.Framework.Diagnostics</code> · 入口 <code>HycDiag</code>。</p>
+
+    <h2>为什么需要这一层</h2>
+    <ul>
+      <li><b>不可读</b>：<code>InvalidOperationException: Cannot read value of type 'float' from control '/Mouse/scroll'</code> 只说"什么坏了"，没说"哪配错了、怎么改"。</li>
+      <li><b>没定位</b>：异常原文没有框架侧信息（哪个字段、哪份资产、哪个生成物）。</li>
+      <li><b>刷屏</b>：输入读取 / UI 刷新这类高频错误每帧复发，首条有信息量的异常会被淹没。</li>
+    </ul>
+
+    <h2>报错格式（固定四段）</h2>
+<pre><code class="language-text">[HYC/INPUT-001] 输入动作类型不匹配：字段 UI:Scroll 无法按 InputAxis（float）读取动作 "Scroll"
+  │ 定位：ReadAxis（com.hyc.framework/Runtime/Input/InputRead.cs:352）
+  │ 原因：动作 "Scroll"，声明 expectedControlType=Axis，绑定 1 条：&lt;Mouse&gt;/scroll；
+  │       解析到的控制值类型：Vector2；本字段按默认值处理，其他输入继续读取。
+  │ 修法：绑定改成一维控制（如 &lt;Mouse&gt;/scroll/y），或把 Control Type 改成与实际控制一致后重新生成。
+  │ 原始异常：InvalidOperationException: Cannot read value of type 'float' from control '/Mouse/scroll'
+  │ 说明：同一处错误只打一次全量，之后每 60 秒汇总一次；会话结束时打总表。</code></pre>
+
+    <h2>聚合与严格模式</h2>
+    <table>
+      <thead><tr><th>项</th><th>行为</th></tr></thead>
+      <tbody>
+        <tr><td>首次</td><td>完整四段 + 原始异常（含前 8 行堆栈）</td></tr>
+        <tr><td>重复</td><td>同一 <code>(错误码 + key)</code> 只计数，每 60 秒打一行「仍在重复（累计 N 次）」</td></tr>
+        <tr><td>结束</td><td><code>HycDiag.Flush()</code> 打总表（<code>Application.quitting</code> 自动触发）</td></tr>
+        <tr><td>严格模式</td><td>宏 <code>HYC_STRICT_DIAGNOSTICS</code> 或 <code>HycDiag.StrictMode = true</code>：Error 打印后抛 <code>HycDiagnosticException</code>（CI / 真机自测）</td></tr>
+        <tr><td>级别</td><td>不静默、不吞异常：<code>Error</code> / <code>Warn</code> 都是 Unity 日志（可搜索、进日志文件）</td></tr>
+      </tbody>
+    </table>
+
+    <h2>错误码表（摘要）</h2>
+    <p>完整表与「未接入清单」见 <code>Documentation~/97-错误码与诊断.md</code>。码段格式 <code>HYC/&lt;模块&gt;-&lt;序号&gt;</code>。</p>
+    <table>
+      <thead><tr><th>码段</th><th>覆盖</th><th>举例</th></tr></thead>
+      <tbody>
+        <tr><td><code>BOOT</code></td><td>引导 / 预取</td><td>预取失败中止、同步入口早于预取</td></tr>
+        <tr><td><code>IO</code></td><td>StreamingAssets</td><td>下载失败、清单缺失、预取未命中</td></tr>
+        <tr><td><code>INPUT</code></td><td>输入读取 / 写入器</td><td>类型不匹配、读取异常、写入器失败</td></tr>
+        <tr><td><code>HOTKEY</code></td><td>热键</td><td>InputAsset 里找不到动作</td></tr>
+        <tr><td><code>LOC</code></td><td>本地化</td><td>刷新回调抛错、重读失败、格式化失败</td></tr>
+        <tr><td><code>SCENE</code></td><td>场景内容物</td><td>key 不在清单、清单缺失 / 解析失败</td></tr>
+        <tr><td><code>BT</code></td><td>行为树注册</td><td>SubType 冲突、节点实例化失败</td></tr>
+        <tr><td><code>UI</code></td><td>窗口</td><td>层号越界、PrefabKey 取不到、UICamera 未设</td></tr>
+        <tr><td><code>AUDIO</code></td><td>音频</td><td>Blob 版本不符、未知后端</td></tr>
+        <tr><td><code>CINEMA</code></td><td>相机</td><td>层名解析失败、接缝 Shader 被裁剪</td></tr>
+        <tr><td><code>SYNC</code></td><td>帧同步</td><td>缺组特性、输入等待超时</td></tr>
+        <tr><td><code>TIP</code> / <code>ARGS</code></td><td>提示 / 命令行</td><td>无渲染器、参数重复</td></tr>
+      </tbody>
+    </table>
+
+    <h2>宿主怎么用</h2>
+<pre><code class="language-csharp">try { /* 读外部资产 / 配置 / 反射 */ }
+catch (System.Exception ex)
+{
+    HYC.Framework.Diagnostics.HycDiag.Error(
+        "HYC/&lt;模块&gt;-&lt;序号&gt;",
+        "一句话现象：谁、在哪、失败成什么样",
+        "框架判断出的原因（判断不了就列常见原因，别编造）",
+        "可执行的修法：改哪个文件/字段/设置，或跑哪条菜单",
+        key: "&lt;可选：资产路径 / 动作名，决定聚合粒度&gt;",
+        original: ex);
+}</code></pre>
+    <p>禁止裸 <code>Debug.LogException(ex)</code>、只打 <code>ex.Message</code>、或手拼 <code>ex.GetType().Name</code>。宿主自己的 catch 也可以直接用 <code>HycDiag</code>，它只依赖 <code>HYC.Framework.Runtime</code>。</p>
+
+    <h2>接入进度</h2>
+    <p>已接入：引导 / StreamingAssets / 输入（读取 + 写入器）/ 热键 / 本地化 / 行为树注册 / SceneContent / 音频 / UI（打开层、预置体、UICamera、关闭）/ Cinemachine / Sync / ToolTip / 命令行。</p>
+    <p>下一批（未接入）：<code>Map</code> / <code>BTBlobLoader</code> / Wwise 桩方法 / <code>SaveManager</code> / <code>UIManager</code> 场景加载分支 / 编辑器工具链（配置导出、Excel、SceneContent、BT 画布）。</p>
+  </div></main>
+
+  <aside class="toc" id="toc"></aside>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="../index.html"><span class="logo">HY</span> HYC Framework</a>
+      <p>数据驱动的 Unity 框架：配置 / 本地化 / 行为树在编辑期烘焙为不可变 Blob，UI 即 ECS System，一套代码跨端。</p>
+      <p class="footer-meta">v3.0.0 · Unity 2022.3 · Entities 1.0.16 · MIT License</p>
+    </div>
+    <nav class="footer-col">
+      <div class="footer-title">文档</div>
+      <a href="index.html">框架总览</a>
+      <a href="architecture.html">架构与数据流</a>
+      <a href="ops.html">操作手册</a>
+      <a href="samples.html">示例集 HYCSimple</a>
+      <a href="config.html">配置系统</a>
+    </nav>
+    <nav class="footer-col">
+      <div class="footer-title">仓库</div>
+      <a href="https://github.com/HYClub/hyc-framework" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/HYClub/hyc-framework/issues" target="_blank" rel="noopener">Issues</a>
+      <a href="https://github.com/HYClub/hyc-framework/blob/main/com.hyc.framework/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
+      <a href="https://github.com/HYClub/hyc-framework/blob/main/com.hyc.framework/package.json" target="_blank" rel="noopener">package.json</a>
+      <a href="https://github.com/HYClub/hyc-framework/tree/main/com.hyc.framework/Documentation~" target="_blank" rel="noopener">Documentation~</a>
+    </nav>
+    <nav class="footer-col">
+      <div class="footer-title">相关技术</div>
+      <a href="https://docs.unity3d.com/packages/com.unity.entities@1.0/manual/index.html" target="_blank" rel="noopener">Unity Entities</a>
+      <a href="https://docs.unity3d.com/Packages/com.unity.burst@1.8/manual/index.html" target="_blank" rel="noopener">Burst</a>
+      <a href="https://docs.unity3d.com/Packages/com.unity.collections@2.1/manual/index.html" target="_blank" rel="noopener">Collections</a>
+      <a href="https://docs.unity3d.com/Packages/com.unity.mathematics@1.2/manual/index.html" target="_blank" rel="noopener">Mathematics</a>
+      <a href="https://docs.unity3d.com/Manual/UIToolkits.html" target="_blank" rel="noopener">Unity UI Toolkit</a>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <span>© <span id="year"></span> HYClub · HYC Framework 使用文档 · 基于源码实测撰写 · MIT License</span>
+    <span><a href="https://github.com/HYClub/hyc-framework/blob/main/com.hyc.framework/LICENSE" target="_blank" rel="noopener">License</a></span>
+  </div>
+</footer>
+<button class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script src="../assets/vendor/highlight.min.js"></script>
+<script src="../assets/vendor/csharp.min.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -97,7 +97,7 @@ namespace HYC.Framework.SceneContent.Editor
             ConfigFieldType.GameObject,
             // 引用 / 枚举 / 框架能力（都落成标量）
             ConfigFieldType.Enum, ConfigFieldType.Reference,
-            ConfigFieldType.BehaviourTree, ConfigFieldType.Addressable,
+            ConfigFieldType.BehaviourTree, ConfigFieldType.DialogueTree, ConfigFieldType.Addressable,
             ConfigFieldType.AudioEvent, ConfigFieldType.LocalizedKey,
         };
 
@@ -603,6 +603,7 @@ namespace HYC.Framework.SceneContent.Editor
                 case ConfigFieldType.Bool:
                 case ConfigFieldType.Reference:
                 case ConfigFieldType.BehaviourTree:
+                case ConfigFieldType.DialogueTree:
                     sb.AppendLine($"{indent}w.Value({accessor});");
                     return;
 
@@ -698,7 +699,8 @@ namespace HYC.Framework.SceneContent.Editor
                 case ConfigFieldType.Int: return "int";
                 case ConfigFieldType.Long:
                 case ConfigFieldType.Reference:
-                case ConfigFieldType.BehaviourTree: return "long";
+                case ConfigFieldType.BehaviourTree:
+                case ConfigFieldType.DialogueTree: return "long";
                 case ConfigFieldType.Float: return "float";
                 case ConfigFieldType.Double: return "double";
                 case ConfigFieldType.Decimal: return "decimal";

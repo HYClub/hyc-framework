@@ -24,7 +24,12 @@ namespace HYC.Simple.Input
             nav.AddBinding("<Keyboard>/upArrow");
             nav.AddBinding("<Gamepad>/leftStick");
             var scroll = ui.AddAction("Scroll", InputActionType.Value);
-            scroll.AddBinding("<Mouse>/scroll");
+            // 显式声明控制类型：生成器按它出 InputAxis（读 float）；不声明会兜底成 InputButton。
+            // AddAction 的形参在 1.14 叫 expectedControlLayout，这里直接写属性更直观。
+            scroll.expectedControlType = "Axis";
+            // 滚轮是 DeltaControl(Vector2)：绑整根 "<Mouse>/scroll" 会让 InputAxis（float）在运行期
+            // 抛「Cannot read value of type 'float' from control '/Mouse/scroll'」。绑 /y 才是与 Axis 对齐的一维轴。
+            scroll.AddBinding("<Mouse>/scroll/y");
 
             var sense = asset.AddActionMap("Sense");
             var look = sense.AddAction("Look", InputActionType.Value);

@@ -30,7 +30,7 @@
 > ⚠️ **不要删除这两个 asmdef**：删了示例就会退回 `Assembly-CSharp`，与旧 PM 副本同批类型重复 → CS0101。
 >
 > **示例含真实数据资产（不是只手搓代码）**：进 Unity 后先跑
-> `HYC Framework/Samples/创建全部示例资产`（或单独跑 `BT/创建示例树并导出`、`Attr/创建示例属性资产`），
+> `HYC Framework/Samples/创建全部示例资产`（或单独跑 `BT/创建示例树并导出`、`Attr/创建示例属性资产`、`Dialogue/Create Sample Assets`），
 > 会生成：
 >   · `Assets/HYCSampleTrees/HYCSimpleDemoTree.asset`（BT 树）+ 导出 `StreamingAssets/BTBlob/*.blob`
 >   · `Assets/HYCSimpleSampleAssets/GameAttrCatalog.asset`（属性目录）+ `GameHeroSet.asset`（属性预设）
@@ -80,14 +80,85 @@ Samples~/HYCSimple/
 │  ├─ UI/UIInputComponent.cs        ← 生成器产物（auto-generated，已预生成；含 AddTo 扩展方法）
 │  ├─ Sense/SenseInputComponent.cs  ← 生成器产物（auto-generated，已预生成）
 │  └─ Editor/SampleInputSetup.cs    ← 菜单：HYC Simple/Input/Generate Sample Input Components
-└─ Cinemachine/             ← 双屏相机样例（两个可运行场景，已完成）
-   ├─ AI-NOTES.md           ← 判断标准 + 复现步骤 + 雷区 + 验证清单
-   ├─ DemoFactory.cs        ← 搭场景工具：primitive + 克隆自带材质 + 建 CM 机位（不用外部素材、不改 Tags and Layers）
-   ├─ SameWorldSplitDemo.cs ← 例 ①：同一个大场景、红蓝两个角色、各跟各的相机（接缝合成路径，Game 视图可拖）
-   ├─ DualStyleSplitDemo.cs ← 例 ②：同场景两侧视觉不同 + 任意接缝 + 压缩比例（接缝合成路径）
-   └─ Scenes/
-      ├─ SameWorldSplitDemo.unity ← 打开后直接 Play
-      └─ DualStyleSplitDemo.unity ← 打开后直接 Play
+├─ Cinemachine/             ← 双屏相机样例（两个可运行场景，已完成）
+│  ├─ AI-NOTES.md           ← 判断标准 + 复现步骤 + 雷区 + 验证清单
+│  ├─ DemoFactory.cs        ← 搭场景工具：primitive + 克隆自带材质 + 建 CM 机位（不用外部素材、不改 Tags and Layers）
+│  ├─ SameWorldSplitDemo.cs ← 例 ①：同一个大场景、红蓝两个角色、各跟各的相机（接缝合成路径，Game 视图可拖）
+│  ├─ DualStyleSplitDemo.cs ← 例 ②：同场景两侧视觉不同 + 任意接缝 + 压缩比例（接缝合成路径）
+│  └─ Scenes/
+│     ├─ SameWorldSplitDemo.unity ← 打开后直接 Play
+│     └─ DualStyleSplitDemo.unity ← 打开后直接 Play
+├─ Dialogue/                 ← NPC 对话/交互（已完成，打开即跑）
+│  ├─ AI-NOTES.md
+│  ├─ DemoAssets/            ← DialogueDemo.unity / DialogueCanvas.prefab / Mara.asset / MaraDialogue.asset
+│  ├─ HYCSimpleDialoguePrefabSystem.cs ← UIManager + Addressables 正式链路
+│  ├─ HYCSimpleDialogueContent.cs   ← 15 节点示例图 + 玛拉档案（运行期自建）
+│  ├─ HYCSimpleDialogueDemo.cs      ← 场景/玩家/NPC/输入/存档
+│  ├─ HYCSimpleDialogueBinder.cs    ← HYC IComponentBinder（Canvas/Panel/Text/Button）
+│  ├─ HYCSimpleDialogueDialogSystem.cs ← HYC BaseDialogSystem<Binder>（真实对话 UI）
+│  ├─ HYCSimpleDialogueHyUi.cs      ← 代码搭 Canvas/Panel/Text/Button
+│  ├─ HYCSimpleDialogueUIHost.cs     ← Embedded UI Host
+│  ├─ HYCSimpleDialogueView.cs      ← 旧版纯 UGUI 对话窗（Demo 已不用，保留对照）
+│  ├─ HYCSimpleNpcSpawner.cs        ← SceneContent → NPC
+│  └─ Editor/
+│     ├─ HYCSimple.Dialogue.Editor.asmdef
+│     └─ HYCSimpleDialogueSampleBuilder.cs ← 生成资产 / 加 Demo 对象 / 生成 Demo 场景
+│  └─ Tests/                      ← PlayMode 冒烟（导入后随 Assets/HYCSimple 编译）
+│     ├─ HYCSimple.Dialogue.Tests.asmdef
+│     └─ HYCSimpleDialogueHyUiTests.cs
+└─ Talent/                     ← 天赋树「一键生成 UI」（已完成）
+   ├─ AI-NOTES.md              ← 心智模型 + 端到端 + 雷区 + 验证清单
+   ├─ HYCSimpleTalentDemo.cs   ← 运行时：注入点数提供器 + 右键加/减/重置
+   └─ Editor/
+      ├─ HYCSimple.Talent.Editor.asmdef
+      └─ HYCSimpleTalentSampleBuilder.cs ← 菜单：建树+样式资产+Canvas+面板，并生成卡片/连线
+
+Hub/                          ← 例子浏览器（HYC UI 做的总览 + 常驻导航条）
+├─ AI-NOTES.md                ← **加例子看这篇**：4 步流程 + 7 条雷区 + 验证清单
+├─ Resources/hy-examples.json ← 唯一真源：顺序/标题/分类/场景/生成组件/说明/已知限制
+├─ HyExampleCatalog.cs        ← JSON 模型 + Resources 加载与缓存
+├─ HyExampleRouter.cs         ← 场景切换（只按场景名）、当前序号、A/D/Esc
+├─ HyExampleNavHost.cs        ← 常驻宿主（AbsUISystem + DontDestroyOnLoad）
+├─ HyHubWindow.cs             ← 总览窗口（列表 + 详情 + 翻页 + 打开）
+├─ HyNavBarWindow.cs          ← 常驻导航条（Focusable=false，不抢例子焦点）
+├─ HyHubScene.cs              ← Hub 场景唯一组件
+├─ HyUiKit.cs                 ← 代码搭 UGUI 的工具（左上角坐标 + 路径命名）
+└─ Editor/
+   ├─ HYCSimple.Hub.Editor.asmdef
+   └─ HyExampleSceneBuilder.cs ← 按 JSON 生成场景 + 写 BuildSettings（Hub 在 index 0）
+
+Examples/                     ← 按线路组织的「可交互例子」（场景由生成器创建，零 prefab）
+├─ Data/
+│  ├─ HyConfigExample.cs      ← 配置表例子：CSV → Blob → ConfigRegistry → 窗口分页浏览
+│  ├─ HyConfigWindow.cs       ← 上例的 HYC 窗口（BaseWindowSystem<Binder>）
+│  ├─ HyLocExample.cs         ← 本地化例子：键 / 中 / 英 / 当前语言四列 + 切语言
+│  ├─ HyLocWindow.cs          ← 上例的窗口
+│  ├─ HyAttrExample.cs        ← 属性例子：预设 → InitFromSet → GameAttrBag 读写
+│  └─ HyAttrWindow.cs         ← 上例的窗口（含 hash 与 ulong 通道展示）
+├─ Input/
+│  ├─ HyInputExample.cs       ← 输入组件化例子：A0 写组件 → B9 之后读快照
+│  └─ HyInputWindow.cs        ← 上例的窗口（数值 + 边沿，10Hz 刷新）
+├─ BT/
+│  ├─ HYCSimple.Examples.BT.asmdef ← 独立程序集（allowUnsafeCode=true，只为读 BTRootBlob*）
+│  ├─ HyBTExample.cs          ← 行为树例子：树层级 + 每节点运行时状态
+│  └─ HyBTWindow.cs           ← 上例的窗口（BFS 带 visited 展开树）
+├─ SceneContent/
+│  ├─ HySceneChestMarker.cs   ← 手写标记组件（ISceneContentMarker + Payload）
+│  ├─ HySceneContentExample.cs / HySceneContentWindow.cs ← LoadByKey → 生成方块
+│  └─ Editor/HySceneContentPrep.cs ← 造关卡 prefab 并导出（Hub 的 prep 自动触发）
+├─ Talent/
+│  ├─ HyTalentExample.cs      ← 天赋例子：四态 / 前置 / 消耗
+│  └─ HyTalentWindow.cs       ← 上例的窗口（内存建树 + TalentRuntime）
+├─ RedDot/
+│  ├─ HyRedDotExample.cs      ← 红点例子：叶子打标、父级聚合
+│  └─ HyRedDotWindow.cs       ← 上例的窗口
+├─ Save/
+│  ├─ HySaveData.cs           ← 存档数据类型（类型即键）
+│  ├─ HySaveExample.cs        ← 存档例子入口
+│  └─ HySaveWindow.cs         ← 上例的窗口（保存/读取/删除 + 落盘路径）
+└─ Settings/
+   ├─ HySettingsExample.cs    ← 运行时设置例子入口
+   └─ HySettingsWindow.cs     ← 上例的窗口（FrameworkSettings 默认值 + 玩家选择持久化）
 ```
 
 ---
@@ -106,6 +177,23 @@ Samples~/HYCSimple/
    **禁止**把使用方工程的具体玩法（如某游戏的 `ItemKind`/`WavePointStrategy`）写进框架样例。
 5. **示例自包含可编译**：尽量不依赖手写的 `.asset`/`.prefab`/`.unity` 二进制（易错）；
    用代码在运行时构造等价数据，并在 `AI-NOTES.md` 里讲清「真实项目走哪条路」。
+
+---
+
+## NPC 对话示例（Dialogue）
+
+**导入即跑**：打开 `Assets/Samples/com.hyc.framework/<版本>/HYCSimple/Dialogue/DemoAssets/DialogueDemo.unity` → Play。场景里已包含 Camera/Light/Ground/Player/Mara、`Mara.asset`、`MaraDialogue.asset`；`DialogueCanvas.prefab` 也在同目录。默认用代码 Canvas 保证中文字体，prefab 可挂到 Demo `uiPrefab`。
+运行期自建胶囊场景 + 15 节点对话；靠近玛拉按 `E`，`R` 切「声望 12 / 4」验证条件分支。UI 走 HYC `BaseDialogSystem<HYCSimpleDialogueBinder>`（Embedded Canvas），台词打字机；`Tests/` 有 PlayMode 冒烟（Panel/台词/选项）。
+
+**正式 UI 路径**：`Create UI Prefab` 生成 `DialogueCanvas.prefab` 并登记 Addressables `UI/Dialogue/HYCSimpleDialogue`；Demo 上勾 `useUiManager` 走 `UIManager` + `Dialog` 层；勾 `useAddressableUi` 走 Addressables 加载（失败回退代码 Canvas）。
+
+**要重新生成资产时**：`HYC Framework/Samples/Dialogue/Create Sample Assets` 生成
+`Assets/HYCSimpleSampleAssets/Dialogue/` 下的 `MaraDialogue.asset` / `Mara.asset` / `DialogueCatalog.asset`；
+把前两个拖到 Demo 字段，或用 `HYC Framework/Dialogue/Dialogue Editor`（pri 13）继续编辑。
+
+**链路**：`NpcAgent` 登记 → `NpcInteractionService.FindNearest` → `DialogueManager.Start` →
+`DialogueSession` 发 `OnLine/OnChoices/OnEnd` → 运行期 UGUI 视图 → `DialogueSaveData` 存档。
+细节与雷区见 `Dialogue/AI-NOTES.md` 与 `Documentation~/63-NPC交互系统.md`。
 
 ---
 
@@ -201,6 +289,22 @@ Samples~/HYCSimple/
 
 ---
 
+## 例子浏览器（Hub）
+
+**打开即用**：场景 `Assets/HYCSimple/Hub/HyHub.unity`（由菜单 `HYC Framework/Samples/Hub/Rebuild Example Scenes`
+生成并排进 BuildSettings 第 0 位）→ Play。左边是例子列表，右边是详情（含「已知限制」），
+点条目 / 双击 / `Enter` 进入；进入后顶部常驻一条导航：`◀ A 　分类 · 标题 　i/N 　D ▶ 　Esc 总览`。
+
+- **它是框架 UI 能力的正式样例**，不是测试工具的私货：窗口是 `BaseWindowSystem<Binder>`（`HyHubWindow`），
+  宿主是 `AbsUISystem`（`HyExampleNavHost`，`DontDestroyOnLoad`），界面代码搭、零 prefab、零 Addressables。
+- **加例子只改两处**：写一个自建场景的 `MonoBehaviour` + 在 `Hub/Resources/hy-examples.json` 加一条。
+  完整 4 步与雷区见 `Hub/AI-NOTES.md`。
+- **顺序即路线**：JSON 里的数组顺序就是 `A`/`D` 的切换顺序；当前路线是
+  数据（配置）→ 交互（NPC 对话）→ 场景（Cinemachine 分屏 / 双世界）。
+- **只按场景名加载**：出包后 `Scene.path` 为空串，按路径加载在玩家端必失败；所以场景名必须唯一。
+
+---
+
 ## 状态
 
 - ✅ Attr（属性）：示例 + AI-NOTES 已完成。
@@ -210,10 +314,12 @@ Samples~/HYCSimple/
 - ✅ Scene（场景/Bootstrap）：`HYCSimpleSceneBootstrap` + AI-NOTES 已完成。
 - ✅ Input（输入组件化）：`SampleInputAssetBuilder` + `SampleInputPlayerSpawner` + `SampleInputReaderSystem` + `Editor/SampleInputSetup` + 预生成 `UI/Sense` 组件 + AI-NOTES 已完成。
 - ✅ Cinemachine（双屏相机）：`Scenes/SameWorldSplitDemo.unity`（一个大场景 + 两个角色，Game 视图可拖接缝/角色）+ `Scenes/DualStyleSplitDemo.unity`（同场景视觉分叉），机位全部由 `CinemachineCamera` 驱动，`DemoFactory` 统一搭场景。
+- ✅ Hub（例子浏览器）：`Hub/`（HYC UI 总览 + 常驻导航条 + JSON 目录 + 场景生成器）+ `Examples/Data/`（配置表例子），
+  场景由 `HYC Framework/Samples/Hub/Rebuild Example Scenes` 生成；加例子流程见 `Hub/AI-NOTES.md`。
 - 🔒 **示例默认不自启**：所有 `*DemoSystem` 加 `[DisableAutoCreation]`，改由 `HYCSimpleSceneBootstrap`
   手动 Update；Loc 侧另加 `CanTakeOver` 守卫，宿主已加载自己的本地化表时**跳过 Reload**。
   详见文件头「示例默认不自动运行」一节。
 - ⚠️ 全部示例**尚未在 Unity 编译验证**（框架侧 C# 也还在等 Unity 编译）；导入后请按各 `AI-NOTES.md` 的验证清单跑一遍。
-- ✅ 版本对齐：`package.json` 当前 `version=2.3.0`，故官方 PM 导入落点为 `Assets/Samples/com.hyc.framework/2.3.0/HYCSimple/`；
+- ✅ 版本对齐：`package.json` 当前 `version=2.4.0`，故官方 PM 导入落点为 `Assets/Samples/com.hyc.framework/2.4.0/HYCSimple/`；
   发版前记得核对 CHANGELOG 顶部与服务端版本号一致。
 - 🛠️ 菜单快捷导入落点是 `Assets/HYCSimple/`（不是 `Assets/Samples/<包名>/`，规避 PM 保留区）；两路请二选一。

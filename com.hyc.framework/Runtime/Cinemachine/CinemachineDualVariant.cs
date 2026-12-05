@@ -135,9 +135,12 @@ namespace HYC.Framework.Cinemachine
             var layer = layerIndex >= 0 ? Mathf.Clamp(layerIndex, 0, 31) : LayerMask.NameToLayer(layerName);
             if (layer < 0)
             {
-                Debug.LogError("[HYC.Cinemachine] 双变体 " + side + " 侧层 \"" + layerName + "\" 不存在。" +
-                               "请到 Project Settings > Tags and Layers 添加，并确认与 CinemachineDualWorld 的层名一致；" +
-                               "或改用 SetLayers(层号, 层号) 直接指定。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/CINEMA-001",
+                    "双变体 " + side + " 侧层 \"" + layerName + "\" 不存在",
+                    "按层名解析失败：Project Settings > Tags and Layers 里没有该层，或与 CinemachineDualWorld 的层名不一致。",
+                    "添加该层并保持名字一致；原型期无名层可改用 SetLayers(层号, 层号) 直接指定。",
+                    key: "cinema:layer:" + layerName);
                 return false;
             }
 

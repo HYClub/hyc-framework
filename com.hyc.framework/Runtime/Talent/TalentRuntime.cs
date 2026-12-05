@@ -67,6 +67,38 @@ namespace HYC.Framework.Talent
         }
 
         /// <summary>
+        /// 已解锁 · 未满级 · 当前资源够 → 可继续升级。
+        /// <para>与 <see cref="CanUnlock"/> 互补: 前者管"从无到有", 本方法管"从有到满"。</para>
+        /// </summary>
+        public bool CanUpgrade(int id)
+        {
+            if (Tree == null) return false;
+            var n = Tree.GetNode(id);
+            if (n == null || !IsUnlocked(id) || IsMaxed(id)) return false;
+            return ResourceEnough(n);
+        }
+
+        /// <summary>
+        /// 一个节点此刻该显示成哪一态 —— <b>四态计算的唯一真源</b>。
+        /// <para>UI 层(旧的 <see cref="TalentTreeUIBase"/>.Refresh 与新的 <see cref="TalentNodeView"/>)都调它,
+        /// 避免两处各写一份判定而漂移。</para>
+        /// </summary>
+        public SlotState GetSlotState(int id)
+        {
+            if (Tree == null) return SlotState.Locked;
+            var n = Tree.GetNode(id);
+            if (n == null) return SlotState.Locked;
+
+            bool unlocked = IsUnlocked(id);
+            if (unlocked)
+                return IsMaxed(id) ? SlotState.Unlocked : SlotState.Upgradable;
+
+            // 未解锁: 前置满足 + 资源够 才可点; 前置满足但资源不足仍算 Locked(视觉上"买不起")
+            if (CanUnlock(id)) return SlotState.Available;
+            return SlotState.Locked;
+        }
+
+        /// <summary>
         /// 试解锁: 校验 <see cref="CanUnlock"/> + 资源够 → 扣点 + 置位 + 触发事件。返回是否成功。
         /// 多属性消耗会一次性校验与扣除(任一项不足直接整体失败, 不会扣一半)。
         /// </summary>
@@ -76,23 +108,57 @@ namespace HYC.Framework.Talent
             var n = Tree.GetNode(id);
             if (n == null || Resources == null) return false;
 
+            if (!ResourceEnough(n)) return false;
+            if (!ConsumeAll(n)) return false;
+
+            _unlocked.Add(id);
+            _level[id] = 1;
+            OnUnlocked?.Invoke(id);
+            OnChanged?.Invoke(id);
+            return true;
+        }
+
+        /// <summary>
+        /// 试升级: 已解锁的节点再升一级(最高 <see cref="TalentNode.maxLevel"/>)。
+        /// <para>为什么必须有它: 原实现只有 <see cref="TryUnlock"/>, 解锁即写死 level=1,
+        /// 于是 <c>maxLevel &gt; 1</c> 的节点永远停在 1 级、永远显示"已解锁" —— 这是个功能缺口, 不是显示问题。</para>
+        /// </summary>
+        public bool TryLevelUp(int id)
+        {
+            if (!CanUpgrade(id)) return false;
+            var n = Tree.GetNode(id);
+            if (n == null || Resources == null) return false;
+
+            if (!ConsumeAll(n)) return false;
+
+            _level[id] = LevelOf(id) + 1;
+            OnChanged?.Invoke(id);
+            return true;
+        }
+
+        /// <summary>消耗是否够(只查不扣, 供 UI 预判与 Try* 复用)。</summary>
+        private bool ResourceEnough(TalentNode n)
+        {
+            if (Resources == null || n.costs == null) return true;
             for (int i = 0; i < n.costs.Count; i++)
             {
                 var c = n.costs[i];
                 if (c == null) continue;
                 if (Resources.GetAvailable(c.attrKey) < c.amount) return false;
             }
+            return true;
+        }
+
+        /// <summary>一次性扣完全部消耗; 任一失败立即返回 false(不做补偿回滚, 由提供器保证原子)。</summary>
+        private bool ConsumeAll(TalentNode n)
+        {
+            if (n.costs == null) return true;
             for (int i = 0; i < n.costs.Count; i++)
             {
                 var c = n.costs[i];
                 if (c == null) continue;
                 if (!Resources.Consume(c.attrKey, c.amount)) return false;
             }
-
-            _unlocked.Add(id);
-            _level[id] = 1;
-            OnUnlocked?.Invoke(id);
-            OnChanged?.Invoke(id);
             return true;
         }
 

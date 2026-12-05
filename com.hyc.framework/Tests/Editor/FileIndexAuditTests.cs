@@ -1,6 +1,8 @@
 using System;
+using NUnit.Framework;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace HYC.Framework.Tests
@@ -258,3 +260,4 @@ namespace HYC.Framework.Tests
         }
     }
 }
+

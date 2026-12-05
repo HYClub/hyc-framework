@@ -52,7 +52,16 @@ namespace HYC.Framework.Audio
             if (old != null)
             {
                 try { old.Dispose(); }
-                catch (System.Exception e) { Debug.LogWarning($"[HYC.Audio] 释放旧后端失败: {e.Message}"); }
+                catch (System.Exception e)
+                {
+                    HYC.Framework.Diagnostics.HycDiag.Warn(
+                        "HYC/AUDIO-001",
+                        "释放旧音频后端失败（已继续切换到 " + backend + "）",
+                        "旧后端的 Dispose 抛异常，通常是其内部已销毁的 Unity 对象被再次访问；" +
+                        "新后端已经接管，声音行为以新后端为准。",
+                        "按原始异常栈修旧后端实现；若只是退出期出现，可忽略。",
+                        original: e);
+                }
             }
 
             Debug.Log($"[HYC.Audio] 后端切换: {oldKind} → {backend}");
@@ -74,7 +83,12 @@ namespace HYC.Framework.Audio
                     return new WwiseAudio();
 #endif
                 default:
-                    Debug.LogError($"[HYC.Audio] 未知后端: {backend}");
+                    HYC.Framework.Diagnostics.HycDiag.Error(
+                        "HYC/AUDIO-003",
+                        "未知音频后端：" + backend,
+                        "SetBackend 传入了枚举外的值（多为反射/序列化写出了越界数字）。",
+                        "只传 AudioBackend.Default 或 AudioBackend.Wwise；配置里存后端枚举时不要手填数字。",
+                        key: "audio:backend:" + backend);
                     return null;
             }
         }

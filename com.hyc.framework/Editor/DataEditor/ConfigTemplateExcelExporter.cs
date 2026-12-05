@@ -261,6 +261,7 @@ namespace HYC.Framework.Config.Editor
                 case ConfigFieldType.UInt:
                 case ConfigFieldType.Decimal:
                 case ConfigFieldType.BehaviourTree:
+                case ConfigFieldType.DialogueTree:
                     return true;
                 default:
                     return false;
@@ -313,6 +314,7 @@ namespace HYC.Framework.Config.Editor
                         .ToString(CultureInfo.InvariantCulture);
                 case ConfigFieldType.Long:
                 case ConfigFieldType.BehaviourTree:
+                case ConfigFieldType.DialogueTree:
                     return Convert.ToInt64(v, CultureInfo.InvariantCulture)
                         .ToString(CultureInfo.InvariantCulture);
                 case ConfigFieldType.Float:

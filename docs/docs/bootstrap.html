@@ -111,6 +111,14 @@ await boot.InitializeAsync("Framework World");   // 内部 new World + AppendWor
     UIManager.Setting.ReferenceResolution = new Vector2(2560, 1080);
 }</code></pre>
 
+    <h3>UI 前置：EventSystem 与输入模块</h3>
+    <p>引导期 <code>EnsureEventSystem()</code> 只在场景没有<b>已启用</b> <code>EventSystem</code> 时新建，并按工程的 Active Input Handling 选模块：</p>
+    <ul>
+      <li><code>ENABLE_INPUT_SYSTEM</code>（Input System Package 或 Both）→ <code>InputSystemUIInputModule</code>，<b>只接指针动作</b>（<code>move</code> / <code>submit</code> / <code>cancel</code> 置 null）；键盘 / 手柄导航归 <code>AbsUISystem.UpdateByFocusManager</code> + <code>HotkeyManager</code>，模块再接导航会让一次按键走两步。</li>
+      <li>仅旧输入（<code>ENABLE_LEGACY_INPUT_MANAGER</code> 且未定义 <code>ENABLE_INPUT_SYSTEM</code>）→ <code>StandaloneInputModule</code>。</li>
+    </ul>
+    <p>⚠ 纯新输入工程里挂 <code>StandaloneInputModule</code> 会每帧抛 <code>InvalidOperationException</code>（它内部读旧的 <code>UnityEngine.Input</code>），<code>EventSystem.TickModules</code> 中断 ⇒ uGUI / ECS UI 的指针点击、悬停全失效（键盘导航看起来还正常）。自定义 EventSystem 请覆盖 <code>EnsureEventSystem</code>，不要再挂旧模块。</p>
+
     <h2>命令行 / 启动参数</h2>
     <p><code>GameCommandArgs</code> 解析 <code>Environment.GetCommandLineArgs()</code>：<code>--account</code> / <code>--token</code> / <code>--appid</code> / <code>--serverip</code> / <code>--serverport</code> / <code>--lang</code> / <code>--width</code> / <code>--height</code> / <code>--fullscreen</code>。</p>
 

@@ -9,6 +9,8 @@
         "Unity.Collections",
         "UnityEngine.UIElements",
         "UnityEditor.UIElements",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "UnityEditor.UI",
         "UnityEditor.Timeline",
         "Unity.Addressables",

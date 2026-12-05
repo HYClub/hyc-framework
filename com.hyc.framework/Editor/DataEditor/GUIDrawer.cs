@@ -218,6 +218,7 @@ namespace HYC.Framework.Config.Editor
             //    多一条 ⇒ Header 画两遍。新增自定义分支时两处一起改。
             var isCustomBranch = (field.IsAddressable && prop.propertyType == SerializedPropertyType.String)
                                  || (field.IsBehaviourTree && prop.propertyType == SerializedPropertyType.Integer)
+                                 || (field.IsDialogueTree && prop.propertyType == SerializedPropertyType.Integer)
                                  || (field.Multiple && field.Type == typeof(string))
                                  || (field.IsLocKey && prop.propertyType == SerializedPropertyType.String)
                                  || (field.IsAudioField && prop.propertyType == SerializedPropertyType.String);
@@ -238,6 +239,10 @@ namespace HYC.Framework.Config.Editor
             else if (field.IsBehaviourTree && prop.propertyType == SerializedPropertyType.Integer)
             {
                 DrawBehaviourTreeField(prop, field);
+            }
+            else if (field.IsDialogueTree && prop.propertyType == SerializedPropertyType.Integer)
+            {
+                DrawDialogueTreeField(prop, field);
             }
             else if (field.Multiple && field.Type == typeof(string))
             {
@@ -517,6 +522,37 @@ namespace HYC.Framework.Config.Editor
                 if (tree == null) continue;
                 names.Add($"{tree.TreeId}: {tree.name}");
                 ids.Add(tree.TreeId);
+            }
+
+            int idx = names.Count > 0 ? ids.IndexOf(current) : 0;
+            if (idx < 0) idx = 0;
+            int chosen = EditorGUILayout.Popup(field.Label, idx, names.ToArray());
+            if (chosen >= 0 && chosen < ids.Count && ids[chosen] != current)
+                prop.longValue = ids[chosen];
+
+            EditorGUIUtility.labelWidth = oldLabelWidth;
+            EditorGUILayout.EndHorizontal();
+        }
+
+        /// <summary>对话/交互树字段：列出项目内所有 DialogueTreeAsset, 选择后写入 dialogueId。</summary>
+        private static void DrawDialogueTreeField(SerializedProperty prop, GUITypeField field)
+        {
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Space(16);
+            var oldLabelWidth = EditorGUIUtility.labelWidth;
+            EditorGUIUtility.labelWidth = 200;
+
+            long current = prop.longValue;
+            var allTrees = AssetDatabase.FindAssets("t:HYC.Framework.Dialogue.DialogueTreeAsset");
+            var names = new System.Collections.Generic.List<string> { "(无)" };
+            var ids = new System.Collections.Generic.List<long> { 0 };
+            foreach (var g in allTrees)
+            {
+                var path = AssetDatabase.GUIDToAssetPath(g);
+                var tree = AssetDatabase.LoadAssetAtPath<HYC.Framework.Dialogue.DialogueTreeAsset>(path);
+                if (tree == null) continue;
+                names.Add($"{tree.dialogueId}: {tree.name}");
+                ids.Add(tree.dialogueId);
             }
 
             int idx = names.Count > 0 ? ids.IndexOf(current) : 0;

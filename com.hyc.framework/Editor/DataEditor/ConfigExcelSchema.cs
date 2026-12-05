@@ -59,6 +59,8 @@ namespace HYC.Framework.Config.Editor
                 { "localizedkey", ConfigFieldType.LocalizedKey },
                 { "reference", ConfigFieldType.Reference },
                 { "behaviourtree", ConfigFieldType.BehaviourTree },
+                { "dialoguetree", ConfigFieldType.DialogueTree },
+                { "interactiontree", ConfigFieldType.DialogueTree },
                 { "addressable", ConfigFieldType.Addressable },
                 { "audioevent", ConfigFieldType.AudioEvent },
                 // Unity 结构体
@@ -151,6 +153,7 @@ namespace HYC.Framework.Config.Editor
                 case ConfigFieldType.Char: return "char";
                 case ConfigFieldType.Decimal: return "decimal";
                 case ConfigFieldType.BehaviourTree: return "BehaviourTree";
+                case ConfigFieldType.DialogueTree: return "DialogueTree";
                 case ConfigFieldType.Enum:
                     return string.IsNullOrEmpty(enumRefClassName) ? "Enum" : enumRefClassName;
                 case ConfigFieldType.LocalizedKey: return "LocalizedKey";
@@ -226,6 +229,7 @@ namespace HYC.Framework.Config.Editor
             ConfigFieldType.LocalizedKey,
             ConfigFieldType.Reference,
             ConfigFieldType.BehaviourTree,
+            ConfigFieldType.DialogueTree,
             ConfigFieldType.Addressable,
             ConfigFieldType.AudioEvent,
             ConfigFieldType.Sprite,

@@ -70,8 +70,14 @@ namespace HYC.Framework.IO
             var manifest = await GetTextAsync(ManifestFileName);
             if (string.IsNullOrEmpty(manifest))
             {
-                Debug.LogError($"[{nameof(StreamingAssets)}] 预加载清单缺失（{ManifestFileName}）。" +
-                               "请确认构建时生成了它（WebGL / Android 构建会写入 StreamingAssets 根目录）。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/IO-003",
+                    "预加载清单缺失（" + ManifestFileName + "），StreamingAssets 预取已跳过",
+                    "NeedsPreload 平台靠构建期生成的 hyc_streaming_manifest.txt 逐项预取；清单没有，" +
+                    "后续所有 ReadBytes/ReadText 都会读空（配置 / 本地化 / 音频 / 地图 / BT 全不可用）。",
+                    "确认构建流程调用了 StreamingAssetsManifestBuilder 并把清单写到 StreamingAssets 根目录；" +
+                    "不要在构建后手动删改 StreamingAssets。",
+                    key: "stream:manifest");
                 return;
             }
 
@@ -98,7 +104,13 @@ namespace HYC.Framework.IO
             if (NeedsPreload)
             {
                 if (s_Cache.TryGetValue(key, out var b)) return b;
-                Debug.LogError($"[{nameof(StreamingAssets)}] 未预加载：{key}（检查构建清单是否包含该文件，或 PreloadAsync 是否在读取前 await 完成）");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/IO-004",
+                    "读取 StreamingsAssets 未命中预取缓存：" + key,
+                    "NeedsPreload 平台只从内存缓存读；该文件没被构建清单收录，或读取发生在 PreloadAsync 完成之前。",
+                    "确认该文件在构建清单里（StreamingAssetsManifestBuilder 递归收录）；" +
+                    "读数据必须晚于 PreloadAsync（框架 InitializeAsync 已保证）。",
+                    key: "stream:miss:" + key);
                 return null;
             }
             var full = Path.Combine(Application.streamingAssetsPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
@@ -150,12 +162,25 @@ namespace HYC.Framework.IO
             }
             catch (Exception e)
             {
-                Debug.LogError($"[{nameof(StreamingAssets)}] 下载失败 {url}：{e.Message}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/IO-001",
+                    "下载 StreamingAssets 失败（异常）：" + url,
+                    "NeedsPreload 平台（WebGL / Android）通过 UnityWebRequest 读取 StreamingAssets；" +
+                    "异常通常来自 URL 不可达、包体缺文件或网络中断。",
+                    "确认文件确实打进包体（Build 后检查 StreamingAssets 目录）、路径大小写与包内一致。",
+                    key: "stream:" + url,
+                    original: e);
                 return null;
             }
             if (req.result != UnityWebRequest.Result.Success)
             {
-                Debug.LogError($"[{nameof(StreamingAssets)}] 下载失败 {url}：{req.error}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/IO-002",
+                    "下载 StreamingAssets 失败（HTTP）：" + url,
+                    "UnityWebRequest 返回非成功结果：" + req.error,
+                    "确认文件已打进包体、路径大小写与包内一致；Android 的 jar:file:// 前缀由框架统一处理，" +
+                    "宿主不要自己拼 StreamingAssets 路径。",
+                    key: "stream:" + url);
                 return None();
             }
             return req.downloadHandler.data;

@@ -82,7 +82,7 @@
       <div class="body"><b>不要删除这两个 asmdef</b>：删了示例就会退回 <code>Assembly-CSharp</code>，与旧 PM 副本同批类型重复 → CS0101。</div>
     </div>
 
-    <h2>七个示例分别讲什么</h2>
+    <h2>九个示例分别讲什么</h2>
     <div class="card-grid">
       <a class="card" href="example-config.html"><span class="tag">数据</span><h3>Config 配置 <span class="arrow">→</span></h3><p>从 <code>items.csv</code> 读真实数据 → Build → Register → 查表，证明配置不在代码里写死。</p></a>
       <a class="card" href="example-attr.html"><span class="tag">数据</span><h3>Attr 属性 <span class="arrow">→</span></h3><p>加载真实 <code>.asset</code> → InitFromSet 灌袋 → 类型安全 AttrBag 读写。</p></a>
@@ -91,11 +91,13 @@
       <a class="card" href="example-scene.html"><span class="tag">串联</span><h3>Scene 场景引导 <span class="arrow">→</span></h3><p>把 Attr/Config/BT/Loc 串成一条链，演示引导顺序与跨端契约。</p></a>
       <a class="card" href="example-input.html"><span class="tag">输入</span><h3>Input 输入组件化 <span class="arrow">→</span></h3><p>代码构造 InputActionAsset → 生成 ECS 组件 → A0 写入 → B9 读取。</p></a>
       <a class="card" href="example-cinemachine.html"><span class="tag">相机</span><h3>Cinemachine 双屏 <span class="arrow">→</span></h3><p>两个可运行场景：同一地图双人分屏 + 同场景视觉分叉，接缝可在 Game 视图拖。</p></a>
+      <a class="card" href="npc.html"><span class="tag">玩法</span><h3>NPC 对话与交互 <span class="arrow">→</span></h3><p>15 节点对话图 + 等待型 Session + 就近交互 + 存档；零资产胶囊演示，或生成真实资产后用图编辑器改。</p></a>
+      <a class="card" href="talent.html"><span class="tag">玩法</span><h3>Talent 天赋树 <span class="arrow">→</span></h3><p>一键生成天赋树 + 样式资产 + Canvas/面板，运行期注入点数并刷新连线。</p></a>
     </div>
 
     <div class="callout note">
       <span class="ic">◈</span>
-      <div class="body">全部示例<strong>尚未在 Unity 编译验证</strong>（框架侧 C# 也在等 Unity 编译）。导入后请按各 <code>AI-NOTES.md</code> 的验证清单跑一遍。</div>
+      <div class="body">框架脚本已在 <strong>Unity 2022.3.35f1c1 batchmode</strong> 编译通过；Dialogue 的 EditMode 测试 9/9 通过。示例的 Play 模式行为请按各 <code>AI-NOTES.md</code> 的验证清单在导入后跑一遍。</div>
     </div>
   </div></main>
 

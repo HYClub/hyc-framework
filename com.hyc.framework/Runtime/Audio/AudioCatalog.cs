@@ -307,7 +307,12 @@ namespace HYC.Framework.Audio
                     using var reader = new MemoryBinaryReader(ptr, bytes.Length);
                     if (!BlobAssetReference<AudioCatalogBlob>.TryRead(reader, Version, out var blobRef))
                     {
-                        Debug.LogError($"[HYC.Audio] 音频总览 Blob 读取失败（文件损坏或版本不一致）: {relative}");
+                        HYC.Framework.Diagnostics.HycDiag.Error(
+                            "HYC/AUDIO-002",
+                            "音频总览 Blob 读取失败（文件损坏或版本不一致）：" + relative,
+                            "Blob 的版本号与当前包不一致（AudioCatalogBlob 结构改过但没重新导出），或文件被截断 / 写坏。",
+                            "重新执行 HYC Framework/Audio/Export Catalog Blob；改过音频 Blob 结构后必须重导，旧包不可复用。",
+                            key: "audio:blob:" + relative);
                         return false;
                     }
                     AudioCatalog.Adopt(blobRef);

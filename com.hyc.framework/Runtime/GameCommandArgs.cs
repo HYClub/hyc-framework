@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -68,7 +68,14 @@ namespace HYC.Framework.Runtime
                 if (Commands.Contain(command) && i + 1 < args.Length)
                 {
                     if (!_args.TryAdd(command, args[++i]))
-                        Debug.LogError($"解析到重复的命令 : {command}");
+                    {
+                        HYC.Framework.Diagnostics.HycDiag.Warn(
+                            "HYC/ARGS-001",
+                            "命令行参数重复，后一个已忽略：" + command,
+                            "同一个 --" + command + " 在命令行里出现多次；框架保留最先出现的值。",
+                            "检查启动脚本 / 快捷方式拼接；需要覆盖时不要重复传入，直接改那一个。",
+                            key: "args:" + command);
+                    }
                 }
             }
         }

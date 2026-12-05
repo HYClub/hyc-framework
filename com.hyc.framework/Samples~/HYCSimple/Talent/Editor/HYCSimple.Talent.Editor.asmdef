@@ -1,0 +1,22 @@
+{
+  "name": "HYCSimple.Talent.Editor",
+  "rootNamespace": "HYC.Simple.Editor",
+  "references": [
+    "HYC.Framework.Editor",
+    "HYC.Framework.Runtime",
+    "HYCSimple",
+    "UnityEngine.UI",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

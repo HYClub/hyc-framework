@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace HYC.Framework.Config.Editor
@@ -25,6 +25,7 @@ namespace HYC.Framework.Config.Editor
         public bool FlatDisplay;
         public bool IsLocKey;
         public bool IsBehaviourTree;
+        public bool IsDialogueTree;
         public bool IsAddressable;
         /// <summary>字段带 [AudioField]，绘制音频下拉（框架/音频 类型）。</summary>
         public bool IsAudioField;

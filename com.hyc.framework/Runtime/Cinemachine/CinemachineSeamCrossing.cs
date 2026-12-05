@@ -73,15 +73,24 @@ namespace HYC.Framework.Cinemachine
 
             if (compositor == null || main == null)
             {
-                Debug.LogWarning("[HYC.Cinemachine] 跨缝穿越需要合成器与 A 侧相机。");
+                HYC.Framework.Diagnostics.HycDiag.Warn(
+                    "HYC/CINEMA-003",
+                    "跨缝穿越未启动：缺少合成器或 A 侧相机",
+                    "SeamCrossing 需要同时拿到接缝合成器与 A 侧相机才能把跨缝物体单独渲染；缺一个就整段跳过。",
+                    "确认 CinemachineSeamCompositor 已挂上并初始化、A 侧相机已赋值。",
+                    key: "cinema:crossing:prereq");
                 return;
             }
 
             var mask = ResolveMask();
             if (mask == 0)
             {
-                Debug.LogError("[HYC.Cinemachine] 跨缝层 \"" + m_LayerName + "\" 解析失败。" +
-                               "请在 Project Settings > Tags and Layers 添加该层，或在 Inspector 手配 LayerMask。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/CINEMA-004",
+                    "跨缝层 \"" + m_LayerName + "\" 解析失败",
+                    "按层名解析得到空 LayerMask：层不存在，或 Inspector 里手配的 LayerMask 为 0。",
+                    "在 Project Settings > Tags and Layers 添加该层，或在 Inspector 手配 LayerMask。",
+                    key: "cinema:crossing:mask:" + m_LayerName);
                 return;
             }
 

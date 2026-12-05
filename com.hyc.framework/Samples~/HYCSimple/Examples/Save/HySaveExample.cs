@@ -1,0 +1,37 @@
+// =============================================================================
+//  HYCSimple · Examples · 存档例子入口
+// =============================================================================
+
+namespace HYC.Simple.Examples.Save
+{
+    /// <summary>存档例子入口。</summary>
+    public sealed class HySaveExample : UnityEngine.MonoBehaviour
+    {
+        private HYC.Simple.Hub.HyExampleNavHost _host;
+        private HySaveWindow _window;
+
+        private void Start()
+        {
+            EnsureCamera();
+            _host = HYC.Simple.Hub.HyExampleNavHost.Ensure();
+            _window = _host.OpenKept<HySaveWindow>();
+            UnityEngine.Debug.Log("[HYC-Hub][Save] 例子就绪");
+        }
+
+        private void OnDestroy()
+        {
+            if (_window != null) _window.SetVisible(false);
+        }
+
+        private static void EnsureCamera()
+        {
+            if (UnityEngine.Camera.main != null) return;
+            var go = new UnityEngine.GameObject("Main Camera", typeof(UnityEngine.Camera));
+            go.tag = "MainCamera";
+            var cam = go.GetComponent<UnityEngine.Camera>();
+            cam.clearFlags = UnityEngine.CameraClearFlags.SolidColor;
+            cam.backgroundColor = new UnityEngine.Color(0.035f, 0.04f, 0.05f);
+            cam.transform.position = new UnityEngine.Vector3(0f, 0f, -10f);
+        }
+    }
+}

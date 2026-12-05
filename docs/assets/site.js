@@ -25,6 +25,7 @@ const NAV = [
     title: "数据系统",
     items: [
       { href: "config.html", label: "配置系统 Config" },
+      { href: "constants.html", label: "常量配置 Constants" },
       { href: "enum.html", label: "枚举配置" },
       { href: "localization.html", label: "多语言 Localization" },
       { href: "attributes.html", label: "通用属性 Attr" },
@@ -38,6 +39,7 @@ const NAV = [
     title: "逻辑",
     items: [
       { href: "bt.html", label: "行为树 BT" },
+      { href: "npc.html", label: "NPC 对话与交互" },
       { href: "sync.html", label: "帧同步 Sync" },
     ],
   },
@@ -59,6 +61,7 @@ const NAV = [
     items: [
       { href: "tools.html", label: "编辑器工具链" },
       { href: "settings.html", label: "项目设置" },
+      { href: "diagnostics.html", label: "错误码与诊断" },
       { href: "blob.html", label: "Blob 与数据约定" },
       { href: "map.html", label: "瓦片地图 Map" },
       { href: "external-asset.html", label: "外部资产 ·「外部配置」" },

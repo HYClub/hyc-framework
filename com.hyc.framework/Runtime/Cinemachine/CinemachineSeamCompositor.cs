@@ -511,7 +511,13 @@ namespace HYC.Framework.Cinemachine
 
             if (shader == null)
             {
-                Debug.LogError("[HYC.Cinemachine] 找不到接缝合成 Shader（HYC/Cinemachine/SeamComposite）。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/CINEMA-002",
+                    "找不到接缝合成 Shader（HYC/Cinemachine/SeamComposite）",
+                    "Shader 既没在 Inspector 指定、Resources/HYC/SeamComposite 里也没有，且 Shader.Find 也找不到：" +
+                    "多为打包时被裁剪（未被场景/材质引用）或包内 Shader 未随包导入。",
+                    "在构建的 Shader 变体收集里保留该 Shader（或让一个材质引用它），或在 Inspector 显式指定 m_Shader。",
+                    key: "cinema:shader");
                 return;
             }
 

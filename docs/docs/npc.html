@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NPC 对话与交互 · HYC Framework</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/vendor/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="hamburger" id="hamburger" aria-label="菜单">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HY</span> HYC Framework <small>使用文档</small></a>
+  <div class="header-search">
+    <span class="search-ic">⌕</span>
+    <input id="searchInput" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-label="搜索文档">
+    <kbd>/</kbd>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+  <div class="header-spacer"></div>
+  <span class="version-badge">v3.0.0 · Unity 2022.3</span>
+  <a class="icon-btn" href="https://github.com/HYClub/hyc-framework" target="_blank" rel="noopener" title="GitHub 仓库" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  <button class="icon-btn search-toggle" id="searchToggle" title="搜索" aria-label="搜索">⌕</button>
+  <button class="theme-toggle" id="themeToggle" title="切换主题">☾</button>
+</header>
+
+<div class="site-notice">
+  <span class="notice-ic">◆</span>
+  <span class="notice-text"><b>持续开发中</b> · 当前为非稳定版本 —— 抢先体验必须到 <a href="https://github.com/HYClub/hyc-framework/discussions/1" target="_blank" rel="noopener">Discussions</a> 联系作者</span>
+</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><nav id="nav"></nav></aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <main class="main"><div class="content">
+    <h1>NPC 对话与交互</h1>
+    <p class="lead">一张对话图 + 一个等待型状态机 + 一层「谁在我面前」的交互查询。资产在 Runtime，编辑器是纸一样的薄窗口，运行时只做事件。</p>
+    <p class="subtitle">命名空间 <code>HYC.Framework.Dialogue</code> / <code>HYC.Framework.NPC</code>。Runtime + Editor + HYCSimple 示例。</p>
+
+    <h2>快速开始</h2>
+    <ol>
+      <li>导入示例：<code>HYC Framework/Samples/Import HYCSimple</code>。</li>
+      <li>零资产演示：空场景 → <code>HYC Framework/Samples/Dialogue/Add Demo Object to Scene</code> → Play；靠近玛拉按 <code>E</code>，<code>R</code> 切声望验证分支。</li>
+      <li>真实资产：<code>HYC Framework/Samples/Dialogue/Create Sample Assets</code>，再用 <code>HYC Framework/Dialogue/Dialogue Editor</code>（pri 13）编辑。</li>
+    </ol>
+
+    <h2>数据模型</h2>
+    <p><code>DialogueTreeAsset</code> 含 <code>dialogueId</code>、<code>entries</code>（tag → nodeId）、<code>nodes</code>、<code>edges</code>。边保存<b>语义端口</b>：<code>next</code> / <code>true</code> / <code>false</code> / <code>choice:&lt;id&gt;</code> / <code>random:&lt;id&gt;</code>，不存下标。</p>
+    <table>
+      <thead><tr><th>节点</th><th>出口</th><th>运行时</th></tr></thead>
+      <tbody>
+        <tr><td>Entry</td><td>next</td><td>按 tag 选入口后立即走</td></tr>
+        <tr><td>Line</td><td>next</td><td>发 <code>OnLine</code>，等 <code>Advance()</code></td></tr>
+        <tr><td>Choice</td><td>choice:&lt;id&gt; × N</td><td>过滤条件后发 <code>OnChoices</code>，等 <code>Choose(id)</code></td></tr>
+        <tr><td>Condition</td><td>true / false</td><td>AND 子句求值后立即走</td></tr>
+        <tr><td>Action</td><td>next</td><td>顺序执行效果后走</td></tr>
+        <tr><td>Jump</td><td>next（返回后）</td><td>压栈进入子对话</td></tr>
+        <tr><td>Random</td><td>random:&lt;id&gt; × N</td><td>按会话种子加权选</td></tr>
+        <tr><td>End</td><td>无</td><td>发 <code>OnEnd(resultTag)</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>在配置表里引用对话树</h2>
+    <p>配置模板字段类型下拉里有 <code>框架/对话树（交互树）</code>（<code>ConfigFieldType.DialogueTree</code>）：生成 <code>long</code> + <code>[DialogueTreeField]</code>，数据编辑器绘制对话树下拉，存 <code>DialogueTreeAsset.dialogueId</code>；Excel 类型串用 <code>DialogueTree</code>（兼容 <code>InteractionTree</code>）。运行期 <code>DialogueManager.Start(row.Talk, "default", ctx)</code> 即可。</p>
+
+    <h2>运行期入口</h2>
+<pre><code class="language-csharp">var ctx = new HYC.Framework.Dialogue.DialogueContext(
+    HYC.Framework.Dialogue.DialogueSaveService.LoadOrCreate());
+ctx.EnsureFlag("mara_rep", 12);
+
+var session = HYC.Framework.Dialogue.DialogueManager.Start(
+    profile.dialogueId, profile.defaultEntry, ctx);
+
+session.OnLine += line =&gt;
+{
+    // line.speakerName / line.text / line.voice / line.locKey
+    // TypingEffect(line.text); Audio.Play(line.voice, AudioChannelId.Voice);
+};
+session.OnChoices += choices =&gt;
+{
+    // 生成选项按钮；选择后 session.Choose(choiceId)
+};
+session.OnEnd += result =&gt;
+{
+    // result.resultTag → 关闭窗口 / 宿主路由
+};</code></pre>
+
+    <h2>条件与效果</h2>
+    <p>内置条件：<code>flag</code> / <code>seen</code> / <code>attr</code> / <code>item</code> / <code>quest</code>；内置效果：<code>setFlag</code> / <code>addFlag</code> / <code>giveItem</code> / <code>startQuest</code> / <code>openShop</code> / <code>playSfx</code>。游戏侧用 <code>[DialogueCommand]</code> 扩展，编辑器下拉自动出现。</p>
+<pre><code class="language-csharp">[DialogueCommand("reputation", "阵营声望", true, "阵营 key / 阈值")]
+public sealed class ReputationCondition : HYC.Framework.Dialogue.IDialogueCondition
+{
+    public bool Evaluate(HYC.Framework.Dialogue.IDialogueContext ctx,
+        HYC.Framework.Dialogue.DialogueClauseData c)
+        =&gt; /* 查你的阵营数据 */ true;
+}</code></pre>
+
+    <h2>NPC 交互</h2>
+    <p><code>NpcAgent</code> 只负责登记「我是谁 / 在哪 / 交互半径」；<code>NpcInteractionService.FindNearest(playerPos, forward, 70)</code> 返回当前最该交互的 NPC。按 E 前必须守：</p>
+<pre><code class="language-csharp">if (HYC.Framework.Dialogue.DialogueManager.Session == null
+    &amp;&amp; !HYC.Framework.UI.UIManager.HasWindow()
+    &amp;&amp; npc != null &amp;&amp; keyboard.eKey.wasPressedThisFrame)
+{
+    var session = HYC.Framework.Dialogue.DialogueManager.Start(
+        npc.Profile.dialogueId, npc.Profile.defaultEntry, ctx);
+}</code></pre>
+    <p>SceneContent 摆点用 <code>NpcSpawnMarker</code>（payload 是 <code>{npcId, interactRadius, facing}</code>）；运行期 spawner 用 <code>NpcProfileRegistry</code> 把 id 换回档案。</p>
+
+    <h2>编辑器</h2>
+    <p><code>HYC Framework/Dialogue/Dialogue Editor</code>：中键/空白拖平移、滚轮缩放、拖节点、拖端口连线、右键加节点、Delete 删除、双击节点试运行；右侧 Inspector 编辑字段；底栏 Validate 完整规则集（入口/边/端口/文案/命令/可达性） + 真实 Session 试运行。</p>
+    <p>完整节点语义、条件/效果表、完整校验（入口/边/端口/文案/命令/可达性）、TODOLIST 见仓库内 <code>Documentation~/63-NPC交互系统.md</code>；视觉/交互原型见 <code>Documentation~/prototypes/npc-interaction-system.html</code>。</p>
+
+    <nav class="footer-col">
+      <div class="footer-title">相关技术</div>
+      <a href="bt.html">行为树 BT（画布参照）</a>
+      <a href="talent.html">天赋树（Runtime SO 参照）</a>
+      <a href="ui-window.html">窗口系统</a>
+      <a href="localization.html">多语言</a>
+      <a href="save.html">存档</a>
+      <a href="scene.html">场景内容物</a>
+    </nav>
+  </div>
+
+  <div class="footer-bottom">
+    <span>© <span id="year"></span> HYClub · HYC Framework 使用文档 · 基于源码实测撰写 · MIT License</span>
+    <span><a href="https://github.com/HYClub/hyc-framework/blob/main/com.hyc.framework/LICENSE" target="_blank" rel="noopener">License</a></span>
+  </div>
+</footer>
+<button class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script src="../assets/vendor/highlight.min.js"></script>
+<script src="../assets/vendor/csharp.min.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

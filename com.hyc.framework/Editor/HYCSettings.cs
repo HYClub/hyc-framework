@@ -291,6 +291,9 @@ namespace HYC.Framework.Editor
         /// <summary>场景内容标记组件命名空间：由同一 root 派生（<c>{root}.scene</c>）。</summary>
         public static string SceneContentCodeNamespace => EffectiveGeneratedNamespaceRoot + ".scene";
 
+        /// <summary>常量配置生成的静态类命名空间：由同一 root 派生（<c>{root}.Constants</c>）。</summary>
+        public static string ConstantsCodeNamespace => EffectiveGeneratedNamespaceRoot + ".Constants";
+
         /// <summary>相机装配的机位访问器命名空间：由同一 root 派生（<c>{root}.Cinemachine</c>）。</summary>
         public static string CinemachineCodeNamespace => EffectiveGeneratedNamespaceRoot + ".Cinemachine";
 

@@ -117,6 +117,7 @@ UIManager.CloseBy(w =&gt; w is IBattleUI);       // 按选择器批量关</code>
       <li><code>ResetWindowFocus()</code>：遍历所有层，<b>最后一个 <code>Focusable == true</code> 的窗口</b>获得焦点（越靠后的层越优先）。</li>
       <li>切换时旧窗口 <code>OnViewLost()</code>（热键 <code>Silence = true</code>），新窗口 <code>OnViewFocus()</code>（<code>Silence = false</code>）。</li>
       <li>手柄 / 键盘导航由 <code>AbsUISystem.UpdateByFocusManager()</code> 驱动，只在 <code>Focused && HotkeyManager.IsNavigateMode</code> 时跑。</li>
+      <li>指针（鼠标 / 触摸）事件由 <code>EventSystem</code> 的输入模块派发：框架按工程输入设置在 <code>EnsureEventSystem()</code> 里选 <code>InputSystemUIInputModule</code>（只接指针动作）或 <code>StandaloneInputModule</code>。纯新输入工程里挂旧模块会每帧抛异常、点击全失效——详见 <a href="bootstrap.html">引导与世界</a> 的「UI 前置」。</li>
     </ul>
 
     <h2>分辨率适配</h2>

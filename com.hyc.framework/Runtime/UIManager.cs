@@ -1,4 +1,4 @@
-﻿using HYC.Framework.Input;
+using HYC.Framework.Input;
 using HYC.Framework.Runtime;
 using System;
 using System.Collections.Generic;
@@ -393,8 +393,12 @@ namespace HYC.Framework.UI
         {
             if (LayerViews == null || layer < 0 || layer >= LayerViews.Count)
             {
-                Debug.LogError($"打开 UI 失败：层号 {layer} 不存在（当前层表共 {LayerViews?.Count ?? 0} 层）。" +
-                               "层号请用设置页「保存并生成」产出的 UILayer 常量。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/UI-003",
+                    "打开 UI 失败：层号 " + layer + " 不存在（当前层表共 " + (LayerViews?.Count ?? 0) + " 层）",
+                    "层表来自设置页产出的 UILayer 常量；手工传死数字、或改过层表但没重新生成，就会越界。",
+                    "用 UILayer 常量或 UIManager.LayerIndex(WindowLayer.Xxx) 取层号；改过层表后重新「保存并生成」。",
+                    key: "ui:layer:" + layer);
                 return null;
             }
 
@@ -476,7 +480,21 @@ namespace HYC.Framework.UI
 
         public static ComponentSystemGroup GetSystemGroup(Type type)
         {
-            var world = World.DefaultGameObjectInjectionWorld;
+            return GetSystemGroup(World.DefaultGameObjectInjectionWorld, type);
+        }
+
+        /// <summary>
+        /// 在**指定 World** 里解析某个 UI 系统所属的更新组。
+        ///
+        /// 为什么需要这个重载：内嵌 UI 的父子关系是「同一 World 内」的，而 <see cref="AbsUISystem"/>
+        /// 的 Open/Close 若用静态 Default World 去查组，遇到「宿主换过 Default World」或
+        /// 「多个 World 共存」的情形就会把 A 世界的系统塞进 B 世界的组（或反过来移除失败），
+        /// 结果是组里留下已销毁的托管系统 —— 下一帧 SortSystems 直接 NRE / InvalidOperationException，
+        /// 栈全在 Entities 内部，极难定位。凡是从某个系统出发解析组，一律传它自己的 World。
+        /// </summary>
+        public static ComponentSystemGroup GetSystemGroup(World world, Type type)
+        {
+            if (world == null || !world.IsCreated) return null;
 
             var group = default(ComponentSystemGroup);
 
@@ -594,7 +612,13 @@ namespace HYC.Framework.UI
                     }
                     else
                     {
-                        Debug.LogError($"{window.GetType().Name} 预置体加载失败! ({window.PrefabKey})");
+                        HYC.Framework.Diagnostics.HycDiag.Error(
+                            "HYC/UI-004",
+                            "窗口预置体加载失败：" + window.GetType().Name + "（PrefabKey=" + window.PrefabKey + "）",
+                            "按 PrefabKey 取 Addressables 资源返回 null：key 拼错、资源未导出 / 未打进包、" +
+                            "或 Addressables 目录与包体不一致。",
+                            "确认 PrefabKey 与导出产物的地址一致；改过 UI 资产后重新导出 / 构建 Addressables。",
+                            key: "ui:prefab:" + window.GetType().FullName);
                     }
                 }
                 else
@@ -809,7 +833,14 @@ namespace HYC.Framework.UI
             }
             catch (Exception exceptoin)
             {
-                Debug.LogError($"关闭窗口时出错 : {window.GetType().Name}\n{exceptoin}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/UI-001",
+                    "关闭窗口时 OnViewClose 抛异常：" + window.GetType().Name,
+                    "窗口已被标记关闭，但 OnViewClose 里的清理（取消订阅 / 回收对象 / 存盘）没有执行完；" +
+                    "可能留下残留订阅或未释放资源。",
+                    "修 OnViewClose 内部实现：清理动作要各自 try/catch，单个失败不应中断其余清理。",
+                    key: "ui:close:" + window.GetType().Name,
+                    original: exceptoin);
             }
 
             var sceneKey = state.SceneKey;
@@ -1110,7 +1141,13 @@ namespace HYC.Framework.UI
             var camera = ResolveUICamera();
             if (camera == null)
             {
-                Debug.LogError("UIManager.ResetUIFitData : UICamera 未设置!");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/UI-005",
+                    "UIManager 没有 UICamera，世界空间 UI 的尺寸与位置无法计算",
+                    "UICamera 既没由宿主接线、场景里也没有名为 UICamera 的相机、且没有 Camera.main 可回退。",
+                    "在引导期给 UIManager.UICamera 赋值（或让 EnsureUICamera 能找到 / 新建透视相机）；" +
+                    "UICamera 必须是透视（ResetUIFitData 用 fieldOfView 反算尺寸）。",
+                    key: "ui:uicamera");
                 return;
             }
 

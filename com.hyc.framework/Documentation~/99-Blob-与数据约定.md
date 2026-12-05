@@ -61,7 +61,7 @@ public struct BlobRoot<TRow> where TRow : unmanaged { public BlobArray<TRow> Row
 bool ok = table.TryGet(id, out TRow row);   // ID 0 不算索引（tryAdd 时 key != 0 才加）
 TRow r  = table.Get(id);                     // 找不到返回 default
 int n   = table.Count;
-table.Dispose();                            // 释放 _ref + 两个 NativeHashMap
+table.Dispose();                            // 释放 _ref（Build 自建时）+ 两个 NativeHashMap；幂等
 ```
 
 ⚠️ `FromBlob` 里 `key != 0` 才进 `_index`——**ID 为 0 的行查不到**（与数据编辑器"id==0 视为未分配"一致）。
@@ -112,7 +112,19 @@ BlobAssetReference<CfgLocalization>.TryRead(reader, 3, out var blob);
 
 1. **生成/编辑期写，运行期只读**：Blob 一旦 `CreateBlobAssetReference` 就不可变。要改配置就重新烘焙。
 2. **`Allocator.Persistent`**：运行期持有的 Blob 必须用 Persistent，不能 Temp/TempJob（帧末销毁）。
-3. **`Dispose` 责任**：谁 `Create` 谁 `Dispose`。`ConfigRegistry.Register` 注册后，切场景/重进游戏时 `ConfigRegistry.Clear()` 会对 `IDisposable` 表 `Dispose`；行为树 Blob 由 `BTManager.Unregister` 释放。
+3. **`Dispose` 责任（2026-11 修订，含副本语义）**：
+   - **表的所有副本共享同一份存储**（`ConfigBlobTable` 内部用引用类型 `Storage`），所以 `Dispose` 是**幂等**的：
+     任意一份副本释放后，其余副本的 `IsValid` 立刻为 `false`、查询返回安全默认值、再次 `Dispose` 是 no-op。
+     这条修的是「`ConfigRegistry.Clear()` 释放注册表里的拷贝后，调用方再 Dispose 会崩（甚至二次释放 NativeHashMap）」。
+   - ⚠️ **`ConfigBlobTable<TRow>` 自身不再是 unmanaged struct**：`where TRow : unmanaged` 只约束行类型，
+     救不了表本身（表内持有托管 `Storage` 引用）。不可用作 Job 字段 / NativeContainer 元素 /
+     `where T : unmanaged` 泛型实参；主线程上的门面查询不受影响。v2.4.0 起按 Breaking 记录。
+   - **谁建的 Blob 谁释放**：`Build` 自己建的 Blob 归表（`Dispose` 会释放）；`FromBlob(blobRef, ...)` 传来的
+     Blob **归调用方**（表只释放自己的两个索引表）。所以 `using var blob = ...; var table = FromBlob(blob, ...);`
+     这种写法是安全的，`table.Dispose()` 不会替你释放 blob。
+   - `ConfigRegistry.Clear()` 会 `Dispose` 注册表里那份表 ⇒ 调用方手里的副本随之失效。**切表之后不要再查旧表**
+     （查也是安全默认值，但语义上已注销）。
+   - 行为树 Blob 由 `BTManager.Unregister` 释放。
 4. **StreamingAssets 兜底**：配置 Blob 放在 `StreamingAssets/ConfigBlob`，本地化在 `StreamingAssets/Localization`——这些目录**打包后原样随包**，运行期用 `Application.streamingAssetsPath` 读。
 5. **`TryRead` 失败不抛异常**，返回 false——业务代码必须判返回值，别假设 `blob.Value` 一定有效。
 

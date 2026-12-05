@@ -181,6 +181,26 @@ protected override void Configure(World world)
 输入资产不走这里：覆盖 `FrameworkBootstrapBase.BindHotkeyAsset` 绑定自有
 `InputActionAsset`（默认生成 WASD/方向键 + Enter/Space/Esc 的运行时资产，已绑则幂等跳过）。
 
+### UI 前置：EventSystem 与输入模块
+
+`FrameworkBootstrapBase.SetupUIPrerequisites()` 在引导期调 `EnsureEventSystem()`：场景里已有**已启用**的
+`EventSystem` 就跳过，否则新建（`DontDestroyOnLoad`）。模块按工程的 Active Input Handling 选：
+
+| 工程设置 | 挂的模块 | 导航归属 |
+| --- | --- | --- |
+| `ENABLE_INPUT_SYSTEM`（Input System Package 或 Both） | `InputSystemUIInputModule`，**只接指针动作**（`move` / `submit` / `cancel` 置 null） | `AbsUISystem.UpdateByFocusManager` + `HotkeyManager` |
+| 仅旧输入（`ENABLE_LEGACY_INPUT_MANAGER` 且未定义 `ENABLE_INPUT_SYSTEM`） | `StandaloneInputModule` | 模块自带（该工程拿不到 InputSystem 事件，`HotkeyManager` 收不到输入） |
+
+> ⚠ **纯新输入工程（Player Settings → Active Input Handling = Input System Package）里挂
+> `StandaloneInputModule` 会每帧抛 `InvalidOperationException`**：它内部读旧的 `UnityEngine.Input`
+> （`UpdateModule` → `BaseInput.mousePosition`、`ShouldActivateModule` → `GetButtonDown`），
+> 异常在 `EventSystem.TickModules` 里中断 ⇒ **uGUI / ECS UI 的指针点击、悬停全失效**（键盘导航仍可用，
+> 因为走的是框架自己的焦点管理器）。宿主要自定义 EventSystem 时请覆盖 `EnsureEventSystem`，
+> 在新输入工程里改用 `InputSystemUIInputModule`，别再挂旧模块。
+
+模块同时接 `move` / `submit` / `cancel` 会让一次按键走两步（模块移一次 `EventSystem` 选中、框架的焦点
+管理器再移一次），所以框架只保留 `point` / `left` / `right` / `middle` / `scroll` 指针动作。
+
 > 历史：曾有一个 `StartupSetting` ScriptableObject（AA 加载 → entity object singleton →
 > `UIManager.OnCreate` 读取）作为这套参数的远程赋值源，因 10 个字段中 6 个无消费方、
 > 生产端从未接线而已移除（见 CHANGELOG）。将来若需数据驱动，把这些字段搬进

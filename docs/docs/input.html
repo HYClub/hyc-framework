@@ -121,6 +121,15 @@ if (SystemAPI.HasComponent&lt;UIInputComponent&gt;(player))
       <li><b>组件字段按 <code>expectedControlType</code> 定</b>：action 没设控制类型会兜底成 <code>InputButton</code>。要拿向量就得设成 <code>Vector2</code>。</li>
       <li><b>读取必须晚于 A0 写入</b>。</li>
     </ul>
+    <h2>读错了怎么办（诊断）</h2>
+    <p>动作绑定的控制类型必须与生成字段类型相容（Button/Axis=float、Vector 2=Vector2、Vector 3=Vector3）。不一致时框架<b>不会</b>每帧抛 Unity 原始异常，而是报一条四段诊断（现象 / 原因 / 修法 + 原始异常）：</p>
+    <ul>
+      <li><code>HYC/INPUT-001</code> 类型不匹配（如 <code>Axis</code> 字段绑了整根 <code>&lt;Mouse&gt;/scroll</code>，应绑 <code>/y</code>）</li>
+      <li><code>HYC/INPUT-002</code> 读取时抛非类型异常（动作未启用 / 状态异常）</li>
+      <li><code>HYC/INPUT-003</code> 写入器整体失败（只跳过该写入器，其他玩家/字段继续）</li>
+    </ul>
+    <p>同一字段只打一次全量、之后每 60 秒汇总；该字段按默认值继续，其余输入不受影响。改完绑定 / 重新生成组件后要重进 Play。详见 <a href="diagnostics.html">错误码与诊断</a>。</p>
+
     <div class="callout note">
       <span class="ic">◈</span>
       <div class="body">可运行的完整示例见 <a href="example-input.html">示例 · 输入组件化</a>。</div>

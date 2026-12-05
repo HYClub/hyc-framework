@@ -32,8 +32,18 @@ namespace HYC.Framework.Talent
         public int id;
         public string title;
 
+        /// <summary>
+        /// 节点本体图标(如"火球术"的火球图)。<b>属于节点数据, 不放样式资产</b>: 复制节点自带、
+        /// 换 <see cref="TalentStyleProfile"/> 换肤时不丢、编辑器画布也能直接画出来。
+        /// 为空时回落 <see cref="TalentStyleProfile.defaultNodeIcon"/>, 再为空则显示标题首字。
+        /// </summary>
+        public Sprite icon;
+
         /// <summary>可选。填了就用本地化文本渲染，不填直接用 <see cref="title"/>。</summary>
         public string descLocKey;
+
+        /// <summary>可选。没有本地化 key 时的描述兜底文本(生成器用它填卡片上的描述行)。</summary>
+        public string descText;
 
         /// <summary>最高可投资等级，至少 1。消耗按<b>每级</b>计。</summary>
         public int maxLevel = 1;

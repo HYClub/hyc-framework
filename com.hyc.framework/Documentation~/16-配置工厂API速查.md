@@ -247,6 +247,19 @@ ConfigAssetFactory.Template("角色/英雄配置", "HeroConfig",
 | `Vector2` / `Vector3` / `Color` / `BehaviourTree` | 同名 `ConfigFieldType` |
 | `Of(name, ConfigFieldType type)` | 任意类型（含结构值类型 / Char / Decimal / 其它资源族） |
 
+### 用常量作默认值（`ConstantDefault`）
+
+```csharp
+var spec = TemplateFieldSpec.Int("armor")
+    .ConstantDefault(catalog, "MonsterArmor", "Heavy");
+```
+
+- 常量必须已在 `HYC Framework/Config/Constants Editor` 生成 C#；配置生成器会检查并硬报错。
+- 类型要匹配：`Int` 字段只能配 `Int` 常量；`LocalizedKey / Addressable / AudioEvent` 按 `string` 兼容 `String` 常量。
+- 结构体 / `Gradient` / `AnimationCurve` / `RectOffset` 也能用常量默认值（字面量默认值不支持这些类型）。
+- 语义：**新建配置资产生效**；存量资产不回填。派生模板覆盖同样支持（`OverrideDefaults` 内用 `.ConstantDefault`）。
+- Excel 模板导入/导出不携带常量默认值。
+
 ### 链式修饰（所有工厂通用）
 
 | 方法 | 作用 |

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Unity.Entities;
 
 namespace HYC.Framework.Runtime
@@ -99,8 +99,13 @@ namespace HYC.Framework.Runtime
             // 也会走到这里，只判平台会把已预取完成的推荐入口一并拒绝（WebGL/Android 引导必失败）。
             if (HYC.Framework.IO.StreamingAssets.NeedsPreload && !HYC.Framework.IO.StreamingAssets.IsPreloaded)
             {
-                UnityEngine.Debug.LogError("[HYC.Framework] FrameworkBootstrap.Initialize（同步）在 StreamingAssets 预取完成前" +
-                                           "无法读取数据，已中止引导。请改用 await new FrameworkBootstrap().InitializeAsync(name)。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/BOOT-003",
+                    "FrameworkBootstrap.Initialize（同步）在 StreamingAssets 预取完成前被调用，已中止引导",
+                    "WebGL / Android 上 StreamingAssets 不在文件系统里（包内 / jar 内），必须先预取到内存；" +
+                    "同步入口此时读不到任何数据，继续建 World 只会得到空配置。",
+                    "改用 await new FrameworkBootstrap().InitializeAsync(name)（全平台同一入口，PC 上预取是 no-op）。",
+                    key: "boot:sync-before-preload:world");
                 return false;
             }
 

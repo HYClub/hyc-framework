@@ -46,6 +46,9 @@ namespace HYC.Framework.Editor
         /// <summary>场景内容标记组件 + 类型 id 常量表（见 <c>SceneContentTypeCodeGen</c>）。</summary>
         public const string SceneContent = Root + "/SceneContent";
 
+        /// <summary>常量配置生成的静态类（见 <c>ConstantCodeGen</c>）。</summary>
+        public const string Constants = Root + "/Constants";
+
         /// <summary>相机装配的机位访问器（每个 rig prefab 一个 <c>{名字}Cameras.g.cs</c>）。</summary>
         public const string Cinemachine = Root + "/Cinemachine";
     }

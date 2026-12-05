@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>常量配置 · HYC Framework</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/vendor/github-dark.min.css">
+</head>
+<body>
+<header class="site-header">
+  <button class="hamburger" id="hamburger" aria-label="菜单">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HY</span> HYC Framework <small>使用文档</small></a>
+  <div class="header-search">
+    <span class="search-ic">⌕</span>
+    <input id="searchInput" type="search" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-label="搜索文档">
+    <kbd>/</kbd>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+  <div class="header-spacer"></div>
+  <span class="version-badge">v3.0.0 · Unity 2022.3</span>
+  <a class="icon-btn" href="https://github.com/HYClub/hyc-framework" target="_blank" rel="noopener" title="GitHub 仓库" aria-label="GitHub 仓库"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  <button class="icon-btn search-toggle" id="searchToggle" title="搜索" aria-label="搜索">⌕</button>
+  <button class="theme-toggle" id="themeToggle" title="切换主题">☾</button>
+</header>
+
+<div class="site-notice">
+  <span class="notice-ic">◆</span>
+  <span class="notice-text"><b>持续开发中</b> · 当前为非稳定版本 —— 抢先体验必须到 <a href="https://github.com/HYClub/hyc-framework/discussions/1" target="_blank" rel="noopener">Discussions</a> 联系作者</span>
+</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><nav id="nav"></nav></aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <main class="main"><div class="content">
+    <h1>常量配置</h1>
+    <p class="lead">在一个配置里维护「常量类 → 字段（类型 + 值）」，一键生成可编译的 <b>C# 静态类</b>。适合 <code>MaxLevel = 100</code>、默认出生点、调参颜色/曲线这类<b>单值语义</b>的东西——不用建配置表、不导出 Blob、不进发号服，却能让策划在编辑器里改。</p>
+    <p class="subtitle">命名空间 <code>HYC.Framework.Constants</code>（数据）/ <code>HYC.Framework.Constants.Editor</code>（窗口与生成器）。入口 <code>HYC Framework/Config/Constants Editor</code>，生成物落 <code>Assets/HYC/Generated/Constants/</code>。</p>
+
+    <h2>核心类</h2>
+    <table>
+      <thead><tr><th>类</th><th>职责</th></tr></thead>
+      <tbody>
+        <tr><td><code>ConstantCatalog</code></td><td>单资产（<code>Assets/HYC/Constants/ConstantCatalog.asset</code>），持有 <code>List&lt;ConstantClass&gt;</code></td></tr>
+        <tr><td><code>ConstantClass</code></td><td>一个常量类：<code>className</code> / <code>description</code> / <code>List&lt;ConstantField&gt;</code></td></tr>
+        <tr><td><code>ConstantField</code></td><td>一个字段：<code>name</code> / <code>type</code> / 按类型分槽的值</td></tr>
+        <tr><td><code>ConstantFieldTypes</code></td><td>类型白名单 + 菜单置灰原因（UI 与生成器共用一份真源）</td></tr>
+        <tr><td><code>ConstantCatalogWindow</code></td><td>左类名列表 / 右字段表 / 类型下拉 / 生成按钮</td></tr>
+        <tr><td><code>ConstantCodeGen</code></td><td>校验、字面量、静态类生成、写盘、旧文件清理</td></tr>
+      </tbody>
+    </table>
+
+    <h2>使用步骤</h2>
+    <ol>
+      <li>菜单 <b>HYC Framework → Config → Constants Editor</b> 打开窗口。</li>
+      <li>首次点工具条 <b>创建常量配置</b>，生成 <code>ConstantCatalog.asset</code>。</li>
+      <li>左侧 <b>+ 新建常量类</b>，右侧填类名 / 说明。</li>
+      <li>右侧 <b>+ 添加字段</b>：字段名 → 类型 → 值 → 说明。</li>
+      <li>点 <b>生成全部</b>（或单类 <b>生成此类</b>），编译后直接 <code>GameConstants.MaxLevel</code> 使用。</li>
+    </ol>
+    <p>生成前自动校验：类名/字段名是合法 C# 标识符、类名不区分大小写唯一、字段名类内唯一、类型在白名单内、数值范围 / <code>Decimal</code> 可解析。任何一条不通过都<b>不写任何文件</b>。</p>
+
+    <h2>类型范围</h2>
+    <p>类型下拉直接复用配置模板的 <code>ConfigFieldTypeMenu</code>，分类路径（值类型 / Unity 数学 / Unity 对象 / 框架 / 多语言 / 引用）与配置模板编辑器完全一致；常量不支持的类型保留在菜单里但<b>置灰</b>，不另造一套下拉。</p>
+    <table>
+      <thead><tr><th>分类</th><th>类型</th><th>生成声明</th></tr></thead>
+      <tbody>
+        <tr><td>基础值</td><td><code>String</code> <code>Int</code> <code>Long</code> <code>Short</code> <code>Byte</code> <code>UInt</code> <code>Float</code> <code>Double</code> <code>Decimal</code> <code>Bool</code> <code>Char</code></td><td><code>public const</code></td></tr>
+        <tr><td>Unity 结构</td><td><code>Vector2/3/4</code> <code>Vector2Int/3Int</code> <code>Quaternion</code> <code>Color</code> <code>Color32</code> <code>Rect</code> <code>RectInt</code> <code>Bounds</code> <code>BoundsInt</code> <code>LayerMask</code></td><td><code>public static readonly</code></td></tr>
+        <tr><td>曲线 / 偏移</td><td><code>Gradient</code> <code>AnimationCurve</code> <code>RectOffset</code></td><td><code>public static readonly</code></td></tr>
+      </tbody>
+    </table>
+    <p>置灰：配置引用 / 枚举引用 / Unity 对象引用（Sprite、Texture2D、GameObject、Material…）/ 框架能力（行为树、Addressable、AudioEvent、AnimationClip、AnimatorController）/ 多语言 Key。这些类型要么需要运行时资产，要么没有稳定的「常量」语义。</p>
+
+    <h2>生成产物</h2>
+<pre><code class="language-csharp">// &lt;auto-generated&gt; …… 请勿手工修改 ……
+namespace &lt;生成代码命名空间 root&gt;.Constants
+{
+    public static class GameConstants
+    {
+        public const int MaxLevel = 100;
+        public const string Title = "Frontier";
+        public static readonly UnityEngine.Vector3 Spawn = new UnityEngine.Vector3(1.0f, 0.0f, 2.0f);
+        public static readonly UnityEngine.Color Tint = new UnityEngine.Color(1.0f, 1.0f, 1.0f, 1.0f);
+        public static readonly UnityEngine.LayerMask Ground = (UnityEngine.LayerMask)5;
+    }
+}</code></pre>
+    <ul>
+      <li><b>基础类型用 <code>const</code></b>：可用于 attribute 参数、默认参数、<code>case</code>、<code>const</code> 上下文；</li>
+      <li><b>结构体 / 曲线 / <code>RectOffset</code> 用 <code>static readonly</code></b>：C# 不允许这些类型做 <code>const</code>；</li>
+      <li>Unity 类型写全名，生成物不依赖 <code>using</code>；<code>Gradient</code> 生成 color/alpha keys 与 mode，<code>AnimationCurve</code> 生成 Keyframe 序列；</li>
+      <li><code>NaN</code> / <code>±Infinity</code>、<code>long.MinValue</code>、<code>decimal.MinValue</code> 生成具名常量，避免非法字面量。</li>
+    </ul>
+
+    <h2>配置默认值</h2>
+    <p>常量可以接到配置模板的<b>字段默认值</b>上：模板字段展开 → 勾选「默认值」→ 勾选「使用常量」→ 选同类型常量。</p>
+<pre><code class="language-csharp">// 生成的配置类字段初始化器（全限定，不依赖 using）
+public int armor = MyGame.Constants.MonsterArmor.Heavy;</code></pre>
+    <ul>
+      <li><b>语义</b>：新建配置资产时取常量值；<b>存量资产不回填</b>（Unity 已序列化旧值）。派生模板的「默认值(覆盖)」同样支持。</li>
+      <li><b>类型</b>：同类型精确匹配；<code>LocalizedKey / Addressable / AudioEvent</code> 按 <code>string</code> 兼容 <code>String</code> 常量。结构体 / <code>Gradient</code> / <code>AnimationCurve</code> / <code>RectOffset</code> 也能用常量默认值；<code>Char / Decimal / 引用 / 枚举 / 资源对象</code> 暂不支持。</li>
+      <li><b>前置</b>：常量类必须先在 Constants Editor 生成 C#；配置生成器会检查，未生成时硬报错并提示先生成常量。</li>
+      <li><b>导出不变</b>：Blob / JSON 仍按反射读资产已序列化的值；常量默认值只影响<b>新建</b>资产。</li>
+      <li><b>程序化</b>：<code>TemplateFieldSpec.Int("armor").ConstantDefault(catalog, "MonsterArmor", "Heavy")</code>。</li>
+    </ul>
+
+    <h2>坑</h2>
+    <ul>
+      <li><b>生成物禁止手改</b>：文件头带 <code>&lt;auto-generated&gt;</code>，下次生成整体覆盖；要改回窗口改。</li>
+      <li><b>重命名 / 删除类后点「生成全部」</b>：单类「生成此类」会清改名前的旧文件；删除类不会立刻删文件，「生成全部」只删<b>带自动生成头、且不再属于当前配置</b>的 <code>.cs</code>。</li>
+      <li><b><code>const</code> 是编译期内联</b>：改值后引用方也要重编译；需要给 attribute / 默认参数用的值必须选基础类型。</li>
+      <li><b><code>AnimationCurve</code> 会丢加权模式</b>：只写 time / value / inTangent / outTangent，加权曲线的 weight 不保留。</li>
+      <li><b>类名不区分大小写唯一</b>：Windows 文件系统不区分大小写，<code>Foo</code> 与 <code>foo</code> 会写同一个文件。</li>
+      <li><b>不进配置数据树</b>：<code>ConstantCatalog</code> 刻意不标 <code>[CfgAsset]</code>，不参与配置导出 / 发号服；运行时只认生成的静态类。</li>
+    </ul>
+  </div></main>
+
+  <aside class="toc" id="toc"></aside>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="../index.html"><span class="logo">HY</span> HYC Framework</a>
+      <p>数据驱动的 Unity 框架：配置 / 本地化 / 行为树在编辑期烘焙为不可变 Blob，UI 即 ECS System，一套代码跨端。</p>
+      <p class="footer-meta">v3.0.0 · Unity 2022.3 · Entities 1.0.16 · MIT License</p>
+    </div>
+    <nav class="footer-col">
+      <div class="footer-title">文档</div>
+      <a href="index.html">框架总览</a>
+      <a href="architecture.html">架构与数据流</a>
+      <a href="ops.html">操作手册</a>
+      <a href="samples.html">示例集 HYCSimple</a>
+      <a href="config.html">配置系统</a>
+    </nav>
+    <nav class="footer-col">
+      <div class="footer-title">仓库</div>
+      <a href="https://github.com/HYClub/hyc-framework" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/HYClub/hyc-framework/issues" target="_blank" rel="noopener">Issues</a>
+      <a href="https://github.com/HYClub/hyc-framework/blob/main/com.hyc.framework/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
+      <a href="https://github.com/HYClub/hyc-framework/blob/main/com.hyc.framework/package.json" target="_blank" rel="noopener">package.json</a>
+      <a href="https://github.com/HYClub/hyc-framework/tree/main/com.hyc.framework/Documentation~" target="_blank" rel="noopener">Documentation~</a>
+    </nav>
+    <nav class="footer-col">
+      <div class="footer-title">相关技术</div>
+      <a href="https://docs.unity3d.com/packages/com.unity.entities@1.0/manual/index.html" target="_blank" rel="noopener">Unity Entities</a>
+      <a href="https://docs.unity3d.com/Packages/com.unity.burst@1.8/manual/index.html" target="_blank" rel="noopener">Burst</a>
+      <a href="https://docs.unity3d.com/packages/com.unity.collections@2.1/manual/index.html" target="_blank" rel="noopener">Collections</a>
+      <a href="https://docs.unity3d.com/packages/com.unity.mathematics@1.2/manual/index.html" target="_blank" rel="noopener">Mathematics</a>
+      <a href="https://docs.unity3d.com/Manual/UIToolkits.html" target="_blank" rel="noopener">Unity UI Toolkit</a>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <span>© <span id="year"></span> HYClub · HYC Framework 使用文档 · 基于源码实测撰写 · MIT License</span>
+    <span><a href="https://github.com/HYClub/hyc-framework/blob/main/com.hyc.framework/LICENSE" target="_blank" rel="noopener">License</a></span>
+  </div>
+</footer>
+<button class="back-top" id="backTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script src="../assets/vendor/highlight.min.js"></script>
+<script src="../assets/vendor/csharp.min.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -88,6 +88,18 @@
 - 完整规则与用法见 `Documentation~/80-行为树-总览.md` 的「创建行为树资产（BTAssetFactory）」小节。
 - **BT 出包前必须导出 Blob**：编辑器「自动注册」在真机不执行，故必须跑 `HYC Framework/BT/Export Blob (For Build)` 导出文件，并在引导期调用 `BTBlobLoader.LoadAll()` 注册；改完树也要重新导出。
 
+## 2.1.1 对话 / NPC 资产创建（dialogueId / nodeId 派发）
+
+- **创建 `DialogueTreeAsset` 必须调用 `DialogueAssetFactory.Create(assetName, folder)`**（命名空间 `HYC.Framework.Dialogue.Editor`），
+  禁止 `ScriptableObject.CreateInstance` + 手填 `dialogueId`。`dialogueId` 由工厂以本机 MAC 派生：高 48 位机器指纹、低位本机序号。
+- **节点 ID 由 `DialogueAssetFactory.NextNodeId(tree)` 派发**（树内最小未占用正整数）；复制资产后重派发，禁止 time-ticks / Guid。
+- **NPC 档案走 `NpcProfileFactory.Create`**；对话目录走 `DialogueAssetFactory.CreateCatalog`。
+- **配置表引用对话树**：字段类型选 `ConfigFieldType.DialogueTree`（编辑器菜单 `框架/对话树（交互树）`），生成 `long` + `[DialogueTreeField]`；
+  数据编辑器绘制对话树下拉，存 `dialogueId`；Excel 类型串 `DialogueTree`（兼容 `InteractionTree`）。
+- **编辑器入口**：`HYC Framework/Dialogue/Dialogue Editor`（pri 13）/ `New Dialogue`（14）/ `Validate All Dialogues`（15）/
+  `New NPC Profile`（16）/ `New Catalog`（17）。资产不要手建，避免 id 冲突与目录不一致。
+- 完整规则见 `Documentation~/63-NPC交互系统.md`。
+
 ## 2.2 配置引用安全铁律（ref 链三连：EA0001 + CS8329 + CS8347/CS8168）
 
 - **取行必须 `ref var row = ref ...` 非只读 ref 接收（EA0001，见 §2 铁律段）**：行含 `BlobString`/`BlobArray`（自相对偏移），值拷贝寻址错位 = 运行期炸弹（dev 抛 / release 读垃圾）。
@@ -139,6 +151,7 @@
 | 行为树 | `Documentation~/80-行为树-总览.md` 及 `81/82/83/84-*` |
 | 属性（Attr） | `Documentation~/54-通用属性配置.md` |
 | 天赋树 | `Documentation~/53-天赋树.md` |
+| NPC 对话 / 交互 | `Documentation~/63-NPC交互系统.md` |
 | 设置窗口（配置式分组） | `Documentation~/91-设置窗口-配置式分组.md` |
 | 引导 / Bootstrap | `Documentation~/60-引导与世界-Bootstrap.md` |
 | 相机 / Cinemachine（装配 · 分屏 · 双世界） | `Documentation~/57-Cinemachine相机装配.md`、`58-Cinemachine进阶-接缝合成与双世界-设计.md`、`59-Cinemachine分屏与双世界-使用指南.md` |
@@ -149,7 +162,7 @@
 | 过场 / Timeline | `Documentation~/50-过场-Timeline.md`、`51-自定义Timeline编辑器-设计.md` |
 | ECS 内容导出 / AI·Unity CLI 调用 | `Documentation~/92-ECS内容导出与AI调用指南.md`（模块 `Editor/ContentExport/`） |
 | 编辑器工具链 / CI | `Documentation~/90-编辑器工具链.md`、`95-CI与本地验证.md` |
-| 示例（不编译） | `Samples~/HYCSimple/`（导入落 `Assets/HYCSimple/`）：各模块含 `AI-NOTES.md` —— `Attr/`、`BT/`、`Config/`、`Loc/`、`Cinemachine/`、`Scene/`、`Input/` |
+| 示例（不编译） | `Samples~/HYCSimple/`（导入落 `Assets/HYCSimple/`）：各模块含 `AI-NOTES.md` —— `Attr/`、`BT/`、`Config/`、`Loc/`、`Cinemachine/`、`Scene/`、`Input/`、`Talent/`、`Dialogue/` |
 
 ## 8.1 模块要点（新增模块速记）
 

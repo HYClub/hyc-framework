@@ -269,6 +269,12 @@ namespace HYC.Framework.Config.Editor
                     error = $"字段 {field.name} 的默认值无效：{defaultError}";
                     return false;
                 }
+                if (field.useDefault && field.useConstantDefault
+                    && !HYC.Framework.Config.Editor.ConfigDefaultValue.ValidateConstantGenerated(field, out var constantError))
+                {
+                    error = $"字段 {field.name} 的常量默认值不可用：{constantError}";
+                    return false;
+                }
             }
 
             // 派生默认值覆盖：目标必须位于继承链、基类字段未只读、值合法。
@@ -295,6 +301,15 @@ namespace HYC.Framework.Config.Editor
                     {
                         error = $"字段 {ov.name} 的默认值覆盖无效：{overrideError}";
                         return false;
+                    }
+                    if (ov.useDefault && ov.useConstantDefault)
+                    {
+                        var snapshot = HYC.Framework.Config.Editor.ConfigDefaultValue.MakeOverrideSnapshot(baseField, ov);
+                        if (!HYC.Framework.Config.Editor.ConfigDefaultValue.ValidateConstantGenerated(snapshot, out var constantError))
+                        {
+                            error = $"字段 {ov.name} 的常量默认值覆盖不可用：{constantError}";
+                            return false;
+                        }
                     }
                 }
             }
@@ -535,6 +550,9 @@ namespace HYC.Framework.Config.Editor
                 // 行为树：加 [BehaviourTreeField] 特性（数据编辑器据此绘制树选择下拉）
                 if (field.type == ConfigFieldType.BehaviourTree)
                     fieldLines.AppendLine("        [BehaviourTreeField]");
+                // 对话/交互树：加 [DialogueTreeField] 特性（数据编辑器据此绘制对话树选择下拉）
+                if (field.type == ConfigFieldType.DialogueTree)
+                    fieldLines.AppendLine("        [DialogueTreeField]");
                 // Addressable：加 [AddressableField] 特性（数据编辑器据此绘制拖资源框）
                 if (field.type == ConfigFieldType.Addressable)
                     fieldLines.AppendLine("        [AddressableField]");
@@ -1057,6 +1075,7 @@ namespace HYC.Framework.Config.Editor
                 case ConfigFieldType.Char: baseName = "char"; break;
                 case ConfigFieldType.Decimal: baseName = "decimal"; break;
                 case ConfigFieldType.BehaviourTree: baseName = "long"; break;
+                case ConfigFieldType.DialogueTree: baseName = "long"; break;
                 default:
                 {
                     // UnityEngine 类型
@@ -1448,7 +1467,7 @@ namespace HYC.Framework.Config.Editor
             || type == ConfigFieldType.Char || type == ConfigFieldType.Decimal
             || type == ConfigFieldType.LocalizedKey || type == ConfigFieldType.Addressable
             || type == ConfigFieldType.AudioEvent || type == ConfigFieldType.Enum
-            || type == ConfigFieldType.BehaviourTree;
+            || type == ConfigFieldType.BehaviourTree || type == ConfigFieldType.DialogueTree;
 
         private static bool IsScalarType(Type t)
             => t.IsPrimitive || t.IsEnum || t == typeof(string);
@@ -1643,6 +1662,7 @@ namespace HYC.Framework.Config.Editor
                 case ConfigFieldType.Byte: info.TypeName = "byte"; break;
                 case ConfigFieldType.UInt: info.TypeName = "uint"; break;
                 case ConfigFieldType.BehaviourTree: info.TypeName = "long"; break;
+                case ConfigFieldType.DialogueTree: info.TypeName = "long"; break;
                 case ConfigFieldType.Reference: info.TypeName = "long"; break;
                 case ConfigFieldType.Enum: info.TypeName = "int"; break;
                 // 非托管 blittable 的 Unity 结构体：Blob 里可直接存原类型

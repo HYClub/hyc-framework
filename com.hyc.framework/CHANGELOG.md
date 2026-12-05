@@ -6,6 +6,238 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-05
+
+### 破坏性变更
+
+- `ConfigBlobTable<TRow>` 内部改为共享引用类型 `Storage` 以修复副本二次释放，
+  该 struct 因此**不再是 unmanaged 类型**：不可作为 Job 字段 / NativeContainer 元素 /
+  `where T : unmanaged` 泛型实参。主线程查询（门面 `ConfigManager.{Type}.*`）不受影响。
+- `SlotState` 四个成员改为显式赋值：`Locked=0 / Available=1 / Unlocked=2 / Upgradable=3`。
+  新成员 `Upgradable` 追加在末尾，存量资产 `state=2` 仍读作 `Unlocked`，避免序列化语义偏移。
+
+### 新增：配置模板默认值可引用常量系统（常量默认值）
+
+- `ConfigTemplateField` 新增 `useConstantDefault` + `constantCatalog` / `constantClassName` / `constantFieldName`；
+  默认值可以在「字面量」与「常量」之间切换，字面量槽保留、切回不丢。
+- 模板编辑器默认值块新增「使用常量」开关 + 常量选择器（按字段类型过滤，跨 catalog 选择；菜单里显示
+  `catalog/类/字段 (类型)`）；`OnFieldTypeChanged` 在切到不支持常量的类型时清掉旧选择。
+- `ConfigDefaultValue`：常量校验（存在/类型匹配/常量值合法）、`FormatLiteral` 输出全限定表达式、
+  `ValidateConstantGenerated` 在生成配置代码前要求常量类已生成 C#；派生模板覆盖同样支持。
+- 生成的字段初始化器形如 `public int armor = MyGame.Constants.MonsterArmor.Heavy;`；
+  **新建配置资产生效，存量资产不回填**；Blob / JSON 导出链路不变（仍读资产已序列化值）。
+- 类型：同类型精确匹配；`LocalizedKey / Addressable / AudioEvent` 按 `string` 兼容；结构体 / `Gradient` /
+  `AnimationCurve` / `RectOffset` 也可用常量默认值；`Char / Decimal / 引用 / 枚举 / 资源对象` 暂不支持。
+- `TemplateFieldSpec` 新增 `ConstantDefault(catalog, className, fieldName)` 链式入口；
+  `BuildField` / `BuildDefaultOverrides` 同步复制常量字段。
+- 新增 `Tests/Editor/ConfigConstantDefaultTests.cs`（6 条：整数/结构体/类型不匹配/未选择/列表与Char/覆盖快照）。
+- 同步 `Tests/Editor/PublicApiSnapshot.txt`（`ConfigTemplateField` / `TemplateFieldSpec` 新字段、
+  `ConfigDefaultValue` / `ConstantCodeGen` 新方法、`ConstantRef`）。
+- 同步 `Documentation~/11-字段类型与导出设置.md`、`16-配置工厂API速查.md`、`17-常量配置.md`、
+  `100-文件与类索引.md`；Excel 模板导入/导出不携带常量默认值（回导后需重选）。
+
+### 新增：HYCSimple 例子浏览器（Hub）+ 配置表例子
+
+- **HYCSimple/Hub/**：`hy-examples.json` 单一真源（顺序/标题/分类/场景/生成组件/说明/已知限制）+
+  `HyExampleCatalog`（JsonUtility 模型）+ `HyExampleRouter`（只按**场景名**加载、前后切换、回总览）+
+  `HyExampleNavHost`（常驻 `AbsUISystem`，`DontDestroyOnLoad`）+ `HyHubWindow`（总览：列表/详情/翻页/打开）+
+  `HyNavBarWindow`（常驻导航条 `◀ A / D ▶ / Esc`，`Focusable=false`）+ `HyUiKit`（代码搭 UGUI 工具）+
+  `HySelfTestRunner`（player 带 `-hycselftest` 跑「总览→例子→回总览」并自退）。
+- **HYCSimple/Hub/Editor/**：`HyExampleSceneBuilder`（按 JSON 生成/重建场景 + 写 BuildSettings，Hub 置 index 0），
+  菜单 `HYC Framework/Samples/Hub/Rebuild Example Scenes` / `Validate Catalog And Build Settings`。
+- **HYCSimple/Examples/Data/**：配置表例子（`HyConfigExample` + `HyConfigWindow`）：CSV → `ConfigBlobTable.Build`
+- **HYCSimple/Examples/Input/**：输入组件化例子（`HyInputExample` + `HyInputWindow`）：UI/Sense 两个 map 的
+  实时快照（数值 + justPressed/justReleased 边沿），展示 A0 写组件、B9 之后读；找不到玩家实体时自行补建并
+  注册独占 `InputActionAsset` 实例。  → `ConfigRegistry.Register` → HYC 窗口分页浏览，并实时显示 `Contains/GetRowCount/GetRowRefAt` 结果。
+- **HYCSimple/Hub/Tests/**：PlayMode 冒烟（Hub 场景加载后总览窗口真的打开）。
+- **文档**：`Samples~/HYCSimple/Hub/AI-NOTES.md`（加例子 4 步 + 7 条雷区 + 验证清单）、`README.md` 结构/状态更新。
+
+### 修复：`ConfigBlobTable` 副本二次释放（`ConfigRegistry.Clear()` 之后调用方 Dispose 会崩）
+
+- `ConfigBlobTable` 内部改为**共享引用类型 `Storage`**（Blob 引用 + 两个 NativeHashMap + Disposed 标志）：
+  所有副本看到同一个释放状态，`Dispose` 幂等，任意副本释放后其余副本 `IsValid == false`、
+  查询返回安全默认值、再次 Dispose 是 no-op（不再二次释放 NativeHashMap）。
+- **所有权**：`Build` 自建的 Blob 归表（Dispose 会释放）；`FromBlob(blobRef, ...)` 传来的 Blob 归调用方
+  （表只释放自己的索引表），因此 `using var blob = ...; FromBlob(blob, ...)` 不会双重释放。
+- 文档 `99-Blob-与数据约定.md`（Dispose 责任段）、`10-配置管线-总览.md`（Clear 注释）同步更新。
+- 验证：HYC-Test EditMode 从 106/115（`ConfigBlobTableTests` 6 挂）→ **112/115**（仅剩 3 个仓库内专用用例）。
+
+### 新增：HYCSimple 行为树例子（`Examples/BT`，独立 asmdef 允许 unsafe）
+
+- `HyBTExample` + `HyBTWindow`：加载 StreamingAssets/BTBlob → 实体挂 `RunningBT` → 窗口按层级摊开节点
+  （类型 + GameCustom subType）并实时显示每节点运行时状态；支持暂停 / 0.5s·0.1s 频率 / 重置实体。
+- 树结构必须读 `BTManager.TryGet` 返回的 `BTRootBlob*`（裸指针），故单独一个
+  `HYCSimple.Examples.BT` 程序集（`allowUnsafeCode: true`），根样例程序集保持 `false`。
+
+### 新增：HYCSimple 场景/系统线例子（SceneContent / Talent / RedDot / Save）
+
+- **`Examples/SceneContent/`**：`HySceneChestMarker`（手写 `ISceneContentMarker` + `ISceneContentMarkerPayload`，
+  绕开「建类型/加字段只有窗口 GUI」的编辑器限制）+ `HySceneContentExample`/`HySceneContentWindow`
+  （`SceneContentLoader.LoadByKey("hy/level-demo")` → 三条内容物生成方块）
+  + `Editor/HySceneContentPrep`（造关卡 prefab 并 `SceneContentExporter.Export`，由 Hub 的 `prep` 字段自动触发）。
+- **`Examples/Talent/`**：内存构造三节点树（火球术 → 灼烧×3 → 点燃）→ `TalentTree.Build`
+  → `TalentRuntime.Bind` + 自定义 `ITalentResourceProvider` → 表格展示 `GetSlotState` 四态 / 前置 / 消耗。
+  注释里标注了两处源码事实：`TalentRuntime` 是 **sealed**（不能按 53 号文档继承）、视图需逐张建卡片。
+- **`Examples/RedDot/`**：注册三层树 → 叶子 `SetCount/Mark` → 父级自动聚合；表格同时显示聚合值与自有值，展示 `OnChanged`。
+- **`Examples/Save/`**：`SaveManager.Save<T>/Get<T>/Has<T>/Delete<T>` 全链路 + 落盘路径与 `FormatVersion` 显示；
+  注释标注「没有 JSON 载荷入口 / 没有版本迁移接口 / 文件名键是类型全名」。
+- **`Examples/Settings/`**：运行时设置例子（`HySettingsExample`/`HySettingsWindow`）：读 `FrameworkSettings.Instance`
+  默认值 → 改帧率/垂直同步/静音/语言并立即应用 → 用 `SaveManager` 持久化玩家选择；
+  注释里点明「HYC Settings 编辑器窗口在 Editor 程序集、运行时不存在」这容易混的一对概念。- **Hub**：目录新增 `prep` 字段（生成场景时顺带跑一次编辑器预处理），`HyExampleSceneBuilder` 反射调用并容错。
+
+### 修复：Hub 的 `prep` 与 `allowUnsafeCode` 例子接入
+
+- `HYCSimple.Examples.BT` 独立 asmdef 补 `Unity.InputSystem` 引用（读键盘需要）。
+- 行为树窗口的节点展开改为**带 visited 的 BFS**：无 visited 时遇共享子节点会死循环（player 里表现为整进程卡死、日志停在树加载后）。
+### 修复：`Samples~/HYCSimple` 下 27 个 `.cs` 缺 `.meta`
+
+- 补齐全部 27 个（现在 57 个 `.cs` / 57 个 `.cs.meta` 一一对应），消除「重拷样例后脚本 GUID 漂移」
+  的隐患（`verify-gate.sh` 第 4 项检查对象）。
+### 修复：内嵌 UI 关闭后组里留死系统（每帧 `system state is not initialized`）
+
+**根因**：`AbsUISystem.Close` 用 `group.RemoveSystemFromUpdateList(child.SystemHandle)` 移除子窗口。
+Entities 1.0.16 里这个 **SystemHandle 重载只处理 unmanaged 列表**，对托管系统是**静默 no-op**
+（`ComponentSystemGroup.cs:265-273` 只查 `m_UnmanagedSystemsToUpdate`；托管要 `ComponentSystemBase` 重载，见 `:250`）。
+于是系统删不掉却被 `DestroySystemManaged` 销毁 ⇒ 组里留下 `m_StatePtr` 已释放的托管系统 ⇒
+`ComponentSystemGroup.UpdateAllSystems` 每帧抛 `InvalidOperationException`，栈全在 Entities 内部。
+
+- `AbsUISystem.Close`：改用 `group.RemoveSystemFromUpdateList(child)`（托管重载）。
+- `AbsUISystem.Open`：对称改用 `group.AddSystemToUpdateList(child)`。
+- `UIManager` 新增 `GetSystemGroup(World world, Type type)` 重载；`Open/Close` 传系统自己的 `World` /
+  `child.World`，不再用静态 `World.DefaultGameObjectInjectionWorld`（多 World / 换 Default 时同样会塞错组）。
+- `Open` 解析不到组时明确报错（提示先 `GetOrCreateSystemManaged<UIGroup>()`），不再空引用。
+- 实测：样例浏览器逐个进入 6 个例子再回总览，player 日志从 **2.3 MB / 7988 条异常**降到 **6.3 KB / 0 条**。
+
+### 新增：NPC 对话/交互系统（Dialogue + NPC）+ 编辑器 + HYCSimple 示例
+
+- **Runtime/Dialogue/**：`DialogueTreeAsset`（Runtime SO，节点/边/选项/条件/效果/入口）、
+  `DialogueManager`（`dialogueId` 注册表 + 当前 Session）、`DialogueSession`（等待型状态机：
+  Line/Choice 等待，Condition/Action/Jump/Random/End 立即推进，子对话栈、128 步循环保护）、
+  `DialogueContext` + `DialogueSaveData`（SaveManager 持久化）、`DialogueCommandRegistry`
+  （`flag/seen/attr/item/quest` 条件 + `setFlag/addFlag/giveItem/startQuest/openShop/playSfx` 效果，
+  `[DialogueCommand]` 可扩展）、`DialogueText`（locKey 优先 + fallback）。
+- **Runtime/NPC/**：`NpcProfileAsset` / `NpcAgent` / `NpcInteractionService`（就近 + 朝向）/
+  `NpcProfileRegistry` / `NpcSpawnMarker`（SceneContent 标记，payload `{npcId, interactRadius, facing}`）。
+- **Editor/Dialogue/**：`DialogueGraphWindow`（平移/缩放/拖节点/端口连线/右键/Delete/Inspector/试运行）、
+  `DialogueValidator`（14 条规则 + 全量校验菜单）、`DialogueAssetFactory`（MAC 派生 `dialogueId` /
+  节点 id）、`NpcProfileFactory`。菜单：`HYC Framework/Dialogue/*`（pri 13–17）。
+- **HYCSimple/Dialogue/**：示例包内置 `DemoAssets/DialogueDemo.unity` + `DialogueCanvas.prefab` + `Mara.asset` + `MaraDialogue.asset`，导入后打开场景直接 Play；
+- **HYCSimple/Dialogue/**：15 节点示例图、HYC `BaseDialogSystem<HYCSimpleDialogueBinder>` + `IComponentBinder` 对话 UI（Embedded Canvas，打字机 + `line.voice` 走 Voice 通道）、真实 Player/Mara 胶囊场景/编辑态场景对象、`Tests` PlayMode 冒烟、SceneContent spawner、`Create Demo Scene` 场景菜单、`Create UI Prefab`（`DialogueCanvas.prefab` + Demo `uiPrefab`，自动登记 Addressables `UI/Dialogue/HYCSimpleDialogue`）、`useUiManager` 走 `UIManager` + Dialog 层、
+  资产创建 / 加 Demo 对象菜单；零资产即可跑。
+- **测试**：`Tests/Editor/DialogueSystemTests.cs`（Session 推进/条件过滤/效果/存档/校验器）。
+- **验证**：Unity 2022.3.35f1c1 batchmode 编译通过；`DialogueSystemTests` 9/9 通过。
+- **修复**：`DialogueGraphWindow` 未选中对话资产时工具栏空引用（`_asset.name`）导致的 GUILayout 布局错乱；工具栏按钮无资产时自动禁用。
+- **视觉**：对话图改为「先画布、后面板」的分层顺序；越界节点/连线不再盖住工具栏与左右栏；节点宽度/高度、圆角卡、端口、连线曲率与端点按 HTML 原型对齐；FitView 不再把单节点放大到 1.1 倍。
+- **编辑器页签/工具栏**：`File/Edit/View/Test` 菜单、Run/Validate/Save/New、面包屑、缩放；新增 `对话图 / 文案表 / NPC 档案` 页签、右下角 minimap、Inspector 分区（节点/台词/选项/条件/效果/连线/统计）与底栏统计。
+- **编辑器修正**：minimap 视口框 clamp 在缩略图内（不再出现画布中央蓝框）；连线加深并加阴影；左侧资源列表按用户定义 `DialogueTreeAsset.group` 分组 + displayName + 节点数。
+- **编辑器补齐**：文案表 locKey/fallback 可编辑、NPC 档案右侧字段编辑、端口定位/断开/新建、页签搜索、选中节点自动滚动 Inspector。
+- **配置字段**：`ConfigFieldType.DialogueTree`（`long` + `[DialogueTreeField]`）接入模板编辑器 / 代码生成 / 数据面板下拉 / Excel 导入导出 / 常量与 SceneContent 的类型判定；`ConfigAssetFactory.DialogueTree` 快捷入口。
+- **文档**：新增 `Documentation~/63-NPC交互系统.md`、`Documentation~/64-Dialogue编辑器-视觉对齐清单.md`、`Documentation~/65-Dialogue示例-生产化方案.md`；同步 `100-文件与类索引.md`（403 文件 / 742 类型）、
+  `README.md`、`90-编辑器工具链.md`、`Editor/MenuLayout.md`、站点 `docs/docs/npc.html` 与 NAV。
+
+### 新增：常量系统（Constants）——配置里维护常量，一键生成 C# 静态类
+
+- 新增 `Runtime/Constants/ConstantCatalog.cs`：单 `ConstantCatalog` 资产 + `ConstantClass` / `ConstantField`
+  数据模型；`ConstantFieldTypes` 是类型白名单与菜单置灰原因的**唯一真源**。
+- 新增 `Editor/Constants/ConstantCatalogWindow.cs`：左列表（常量类名）+ 右字段表（名称 / 类型 / 值 / 说明）
+  + 类型下拉（复用 `ConfigFieldTypeMenu`，分类路径与配置模板编辑器一致，不支持的项置灰）
+  + 生成 / 预览 / 定位输出。入口 `HYC Framework/Config/Constants Editor`（priority 9）。
+- 新增 `Editor/Constants/ConstantCodeGen.cs`：校验（标识符 / 重名 / 类型 / 数值范围 / Decimal 可解析）→
+  生成基础类型 `public const`、Unity 结构 / 曲线 / `RectOffset` `public static readonly`；
+  输出 `Assets/HYC/Generated/Constants/{类名}.cs`，命名空间 `{root}.Constants`；
+  `生成全部` 只清理输出目录里带 `<auto-generated>` 头且不再属于当前配置的 `.cs`。
+- 类型范围：基础值（String / 数值 / Bool / Char / Decimal）+ Unity 结构（Vector / Quaternion /
+  Color / Rect / Bounds / LayerMask）+ Gradient / AnimationCurve / RectOffset；引用 / 枚举 / 资源对象 /
+  框架能力 / 多语言 Key 在菜单里置灰。
+- 新增 `Tests/Editor/ConstantCodeGenTests.cs`（14 条 EditMode 用例：字面量 / 转义 / 特殊值 /
+  结构体 / 曲线 / 类型白名单 / 校验失败路径）。
+- 同步 `Documentation~/17-常量配置.md`、`100-文件与类索引.md`、
+  `Documentation~/README.md`（49 篇）、`Editor/MenuLayout.md`、`docs/docs/constants.html` + NAV。
+- 说明：`const` 是编译期内联，改值后引用方需重编译；`AnimationCurve` 生成会丢加权（weighted）模式；
+  生成物禁止手改，统一回窗口重新生成。
+
+### 修复：天赋树连线「对象正常但看不见」—— UiGraphic 改为分段 Image 实现
+
+- 症状：`TalentLinkLayer` 诊断显示 `views=5 / enabled=True / color.a=1 / from→to 正常`，
+  但 Scene 与 Game 视图里一条线都没有，且 Console 无异常。
+- 原因：`UiGraphic` 模式原先用单对象自绘顶点的 `TalentLinkGraphic`（`MaskableGraphic`），
+  在本工程的 Canvas 环境下不产出可见几何；而同画布上卡片的 `Image` 渲染正常。
+- 修复：新增 `Runtime/Talent/TalentLinkSegmentView.cs`——曲线按 `TalentLinkGeometry` 采样后，
+  **每段一个普通 `Image`**（矩形 + 旋转 + 颜色），与卡片底图/按钮走完全相同的渲染路径；
+  `TalentLinkRenderMode.UiGraphic` 改由它实现，`TalentLinkLayer.CreateView` 与遗留对象清理同步。
+  **删除**已不再被引用的 `TalentLinkGraphic`（自绘顶点实现，在本工程 Canvas 下不可见），不留死代码。
+- 同步 `Documentation~/53-天赋树.md`（两种连线实现表）与 `100-文件与类索引.md`（380 文件 / 679 类型）。
+- 分段实现保留**按弧长近似虚线**（锁定态仍表现为虚线，视觉与自绘实现接近）；**没有箭头**——
+  需要箭头/圆头请用默认的 `LineRenderer` 模式。
+
+### 修复：天赋树「看不到连线」可诊断 + 运行期自愈
+
+- `TalentLinkLayer` 新增 `[ContextMenu("诊断连线")] Diagnose()`：打印 `mode / bindings / views / children / rect / activeSelf`，
+  以及每个子物体的组件类型、`enabled`、`color.a`、`rect`、`from→to`；空层 / 空绑定报 `HYC/TALENT-003`，
+  绑定指向已销毁卡片报 `HYC/TALENT-004`。
+- `TalentTreeView` 新增运行期自愈 `EnsureLinks()`：树里有前置关系、但连线层绑定为空时，按节点视图重建绑定并重画
+  （`HYC/TALENT-002` Warning，仅本次运行有效）；`linkLayer` 为空报 `HYC/TALENT-001` 并指向「重新生成 UI」。
+- 同步 `Documentation~/53-天赋树.md`（坑 #19「看不到连线」排查步骤）与 `97-错误码与诊断.md`（TALENT 码段）。
+- `TalentLinkLayer.ClearViews()` 顺带清理**遗留线条子物体**：域重载后 `m_Views` 为空但子物体还在场景里，
+  以前每进一次 Play 会多叠 5 个永不销毁的线对象（诊断里 `children` 远大于 `views`）。
+
+### 新增：统一诊断（HycDiag）—— 报错可读化 + 高频聚合
+
+- 新增 `Runtime/Diagnostics/HycDiag.cs`（`HYC.Framework.Diagnostics`）：`Error` / `Warn` 接收
+  `code, 现象, 原因, 修法, key, context, original`，输出固定四段（现象 / 定位 / 原因 / 修法）+ 原始异常；
+  同一 `(code + key)` 首次打全量、之后每 60 秒打一行「仍在重复（累计 N 次）」，`Flush` 打会话总表
+  （`Application.quitting` 自动触发）；宏 `HYC_STRICT_DIAGNOSTICS` 或 `HycDiag.StrictMode = true` 时
+  Error 打印后抛 `HycDiagnosticException`（CI / 真机自测用）。不静默、不吞异常。
+- **输入**：`InputRead` 首次读取失败不再每帧抛 `InvalidOperationException`——转成 `HYC/INPUT-001|002`
+  诊断（含动作名、`expectedControlType`、绑定路径、解析到的控制值类型、修法），该字段按默认值继续、
+  其他字段/玩家不受影响；`InputComponentDriverSystem` 再按写入器隔离异常（`HYC/INPUT-003`），
+  一个坏写入器不再把整帧输入停掉。
+- **Runtime 关键边界接入**（码表见新增的 `Documentation~/97-错误码与诊断.md`）：引导（`BOOT-001..003`）、
+  StreamingAssets（`IO-001..004`）、热键（`HOTKEY-001`）、本地化（`LOC-001..003`）、行为树注册
+  （`BT-001..003`）、SceneContent（`SCENE-001..005`）、UI（`UI-001..005`）、音频（`AUDIO-001..003`）、
+  Cinemachine（`CINEMA-001..004`）、Sync（`SYNC-001..003`）、Tip / 命令行（`TIP-001/002`、`ARGS-001`）。
+- 新增 `Documentation~/97-错误码与诊断.md`（契约 + 错误码表 + 接入进度 + 未接入清单）；
+  `Documentation~/100-文件与类索引.md` 计数更新为 380 文件 / 679 类型并新增 `Runtime/Diagnostics/` 分组；
+  `Documentation~/README.md` 记 47 篇。
+
+### 修复：输入组件样例把滚轮绑成二维控制，每帧抛类型不匹配
+
+- `Samples~/HYCSimple/Input/SampleInputAssetBuilder.cs` 的 `Scroll`（`expectedControlType = Axis` → 生成
+  `InputAxis`，读 `float`）原来绑的是整根 `<Mouse>/scroll`（`DeltaControl`，值类型 `Vector2`）。`InputRead.ReadAxis`
+  每次读都抛 `InvalidOperationException: Cannot read value of type 'float' ...`，且异常发生在
+  `InputComponentDriverSystem.OnUpdate` 里 ⇒ **该帧所有玩家的输入组件都不写**（UI/Sense 同时失效），Console 每帧刷。
+- 改为显式 `expectedControlType: "Axis"` + 绑 `<Mouse>/scroll/y`（一维滚轮），生成出的 `InputAxis Scroll` 不变，
+  无需重新生成代码。要二维滚动的话把 action 设成 `Vector2` 并重新生成即可（字段变 `InputVector2`）。
+- 同步 `Documentation~/41-输入组件化.md`（轴/向量绑定必须与 `expectedControlType` 一致）。
+
+### 修复：新输入工程里 EventSystem 挂旧输入模块导致每帧异常（UI 点击全失效）
+
+- `Runtime/FrameworkBootstrapBase.EnsureEventSystem()` 原来无条件挂 `StandaloneInputModule`。在
+  Active Input Handling = Input System Package（或 Both）的工程里，该模块每帧读旧的 `UnityEngine.Input`
+  （`UpdateModule` → `BaseInput.mousePosition`、`ShouldActivateModule` → `GetButtonDown`），直接抛
+  `InvalidOperationException`，`EventSystem.TickModules` 中断 ⇒ **指针点击 / 悬停全部失效**（键盘导航仍走
+  框架自己的 `AbsUISystem` + `HotkeyManager`，看起来"只有鼠标坏了"）。
+- 现在按工程输入设置分派：`ENABLE_INPUT_SYSTEM` 下挂 `InputSystemUIInputModule`（`OnEnable` 自动
+  `AssignDefaultActions`）并**只保留指针动作**——`move` / `submit` / `cancel` 置 null，导航继续归
+  `AbsUISystem.UpdateByFocusManager` + `HotkeyManager`，避免一次按键被模块与框架各处理一次；
+  仅旧输入工程（`ENABLE_LEGACY_INPUT_MANAGER` 且未定义 `ENABLE_INPUT_SYSTEM`）才仍用 `StandaloneInputModule`。
+- `Samples~/HYCSimple/Talent/Editor/HYCSimpleTalentSampleBuilder.cs` 的 `EnsureEventSystem()` 同步改法
+  （样例生成的临时场景同样会带旧模块，Play 时每帧刷红）；样例面板不是 HYC 窗口、没有框架焦点管理器接管键盘
+  导航，故保留模块默认动作；`HYCSimple.Talent.Editor.asmdef` 增加 `Unity.InputSystem` 引用。
+- 同步 `Documentation~/30-ECS-UI-总览.md`（焦点与导航）、`Documentation~/60-引导与世界-Bootstrap.md`
+  （新增「UI 前置：EventSystem 与输入模块」小节）。
+
+### 已知限制（本版未修）
+
+- 对话树下拉的 `AssetDatabase.FindAssets("t:...")` 存在全限定名 / 短名两种写法，部分编辑器入口可能列不出资产；需在 Unity 内实测。
+- `DialogueSession` 的 128 步循环保护是 `Run()` 局部变量，`Complete()` 回退子栈时递归调用会另起计数；自跳 Jump 图仍可画出死循环。
+- 对话样例的 `ClosePanel()` 未退订旧 Session；`DialogueSaveData` 只持久化旗标 / 已读，不支持恢复选项等待态。
+- 示例包仍有绕过工厂手填 `dialogueId` / `npcId`、改写宿主 `World.DefaultGameObjectInjectionWorld` 的路径，缺 `CanTakeOver()` 守卫。
+- `ConstantCatalogWindow` 仍为 IMGUI；删光常量类后「生成全部」不清理旧生成文件；Excel 往返不携带常量默认值。
+- `DialogueGraphWindow` 校验失败不阻断保存；`NpcInteractionService.facingAngle` 暂未参与朝向计算。
+- `HycDiag` 聚合以 `Time.realtimeSinceStartup` 为时基，严格模式下 60 秒内的重复 Error 不抛异常。
+- `EnsureEventSystem` 只保留指针动作，非 HYC 窗口的普通 UGUI 键盘 / 手柄导航不可用。
+
 ## [2.3.0] - 2026-11-18
 
 ### 修复：服务端产物不进客户端包体（SceneContent）

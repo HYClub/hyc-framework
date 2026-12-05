@@ -62,6 +62,7 @@ namespace HYC.Framework.Config.Editor
             { ConfigFieldType.Object, "Unity 对象/通用" },
             // 框架能力
             { ConfigFieldType.BehaviourTree, "框架/行为树" },
+            { ConfigFieldType.DialogueTree, "框架/对话树（交互树）" },
             { ConfigFieldType.AnimationClip, "框架/动画片段" },
             { ConfigFieldType.AnimatorController, "框架/动画控制器" },
             { ConfigFieldType.Addressable, "框架/资源地址" },
@@ -147,6 +148,7 @@ namespace HYC.Framework.Config.Editor
                 }
                 case ConfigFieldType.LocalizedKey: return "多语言Key";
                 case ConfigFieldType.BehaviourTree: return "行为树";
+                case ConfigFieldType.DialogueTree: return "对话树（交互树）";
                 case ConfigFieldType.AnimationClip: return "动画片段";
                 case ConfigFieldType.AnimatorController: return "动画控制器";
                 case ConfigFieldType.Addressable: return "资源地址";

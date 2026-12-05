@@ -44,7 +44,7 @@ namespace HYC.Framework.Config
 
         /// <summary>
         /// 是否存在真正的「空」态（null / 空串），即「非空」检查是否有意义。
-        /// 字符串族 / 配置引用 / Unity 对象族 / 行为树 / Gradient / 曲线支持；
+        /// 字符串族 / 配置引用 / Unity 对象族 / 行为树 / 对话树 / Gradient / 曲线支持；
         /// 纯值类型（数值 / 布尔 / 枚举 / 结构体）永远有值，「非空」无从判起。
         /// </summary>
         public static bool SupportsNotEmpty(ConfigFieldType type)
@@ -57,6 +57,7 @@ namespace HYC.Framework.Config
                 case ConfigFieldType.AudioEvent:
                 case ConfigFieldType.Reference:
                 case ConfigFieldType.BehaviourTree:
+                case ConfigFieldType.DialogueTree:
                 case ConfigFieldType.Sprite:
                 case ConfigFieldType.Texture2D:
                 case ConfigFieldType.GameObject:

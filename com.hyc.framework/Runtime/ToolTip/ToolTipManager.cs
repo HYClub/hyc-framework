@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -38,7 +38,14 @@ namespace HYC.Framework.UI
             if (viewType == null)
             {
                 if (data != null)
-                    Debug.LogError($"未找到数据对应的Tip渲染器! ({data.GetType()})");
+                {
+                    HYC.Framework.Diagnostics.HycDiag.Error(
+                        "HYC/TIP-001",
+                        "没有登记能渲染该数据的 Tip 视图：" + data.GetType().Name,
+                        "ToolTip 按数据类型查渲染器注册表；该类型没注册，或注册被后注册者覆盖。",
+                        "为这个数据类型实现 AbsTipView<T> 并在 ToolTipManager 注册；类型变更后重新注册。",
+                        key: "tip:renderer:" + data.GetType().FullName);
+                }
                 // 无有效渲染器：收掉可能存在的旧 Tip（成对清 mTipView / mTipViewType）。
                 CloseCurrentTip();
                 return;
@@ -63,7 +70,12 @@ namespace HYC.Framework.UI
                 // 否则下次同类型进入会误走「复用」分支并 NRE。
                 mTipViewType = null;
                 mHotArea = null;
-                Debug.LogError($"[ToolTip] 无法打开 Tip 视图: {viewType.Name}");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/TIP-002",
+                    "Tip 视图打不开：" + viewType.Name,
+                    "渲染器已登记，但 UIManager.OpenToolTip 返回 null：通常是该层不存在或 PrefabKey 无效。",
+                    "检查 Tip 层是否在层表里、该视图的 PrefabKey 是否指向已导出的 prefab。",
+                    key: "tip:open:" + viewType.FullName);
                 return;
             }
             mTipView = tip;

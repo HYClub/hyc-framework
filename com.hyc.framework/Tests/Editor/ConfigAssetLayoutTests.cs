@@ -1,3 +1,4 @@
+using HYC.Framework.Config;
 using HYC.Framework.Config.Editor;
 using NUnit.Framework;
 using UnityEngine;
@@ -60,3 +61,4 @@ namespace HYC.Framework.Tests
         }
     }
 }
+

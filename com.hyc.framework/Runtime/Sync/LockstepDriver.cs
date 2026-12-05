@@ -80,7 +80,13 @@ namespace HYC.Framework.Sync
                 if (!_stallLogged)
                 {
                     _stallLogged = true;
-                    Debug.LogError($"[HYC.Sync] 输入等待超过 {MaxStallFrames} 帧未齐，强制推进 tick {nextTick}（缺失玩家按 default 输入处理）。");
+                    HYC.Framework.Diagnostics.HycDiag.Error(
+                        "HYC/SYNC-002",
+                        "输入等待超过 " + MaxStallFrames + " 帧未齐，强制推进 tick " + nextTick + "（缺失玩家按 default 输入）",
+                        "对局中有一位或多位玩家连续多帧没有提交该 tick 的输入：网络断链 / 客户端卡顿 / 传输层丢包。" +
+                        "强制推进会避免整局卡死，但缺失玩家该 tick 的动作会按默认输入执行，双方状态可能出现偏差。",
+                        "检查 ITeamTransport 的实现与断链监控（D3）日志；若只在编辑器单机调试出现，确认所有玩家槽位都注册了 LoopbackTransport。",
+                        key: "sync:stall");
                 }
             }
             else

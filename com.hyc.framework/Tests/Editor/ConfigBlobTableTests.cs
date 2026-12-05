@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HYC.Framework.Config;
 using NUnit.Framework;
 using Unity.Collections;
@@ -32,7 +33,7 @@ namespace HYC.Framework.Tests
         [TearDown]
         public void TearDown()
         {
-            if (_table.IsValid || _table.Rows.Length != 0)
+            if (_table.IsValid)
                 _table.Dispose();
         }
 
@@ -124,7 +125,7 @@ namespace HYC.Framework.Tests
         {
             ConfigRegistry.Clear();
             Assert.IsFalse(ConfigRegistry.Has<TestCfgRow>());
-            Assert.IsFalse(ConfigRegistry.TryGet(0, out _));
+            Assert.IsFalse(ConfigRegistry.TryGet<TestCfgRow>(0, out _));
             Assert.AreEqual(0, ConfigRegistry.GetRowCount<TestCfgRow>());
         }
 
@@ -140,7 +141,7 @@ namespace HYC.Framework.Tests
             ConfigRegistry.Register(_table);
 
             Assert.IsTrue(ConfigRegistry.Has<TestCfgRow>());
-            Assert.IsTrue(ConfigRegistry.TryGet(1, out var got));
+            Assert.IsTrue(ConfigRegistry.TryGet<TestCfgRow>(1, out var got));
             Assert.AreEqual(22, got.Value);
             Assert.AreEqual(2, ConfigRegistry.GetRowCount<TestCfgRow>());
 
@@ -222,3 +223,4 @@ namespace HYC.Framework.Tests
         }
     }
 }
+

@@ -68,6 +68,10 @@ namespace HYC.Framework.Config.Editor
                     entry = new ConfigTemplateField
                     {
                         useDefault = false,
+                        useConstantDefault = bf.useConstantDefault,
+                        constantCatalog = bf.constantCatalog,
+                        constantClassName = bf.constantClassName ?? "",
+                        constantFieldName = bf.constantFieldName ?? "",
                         defaultNumber = bf.defaultNumber,
                         defaultEnumValue = bf.defaultEnumValue,
                         defaultReal = bf.defaultReal,
@@ -669,6 +673,16 @@ namespace HYC.Framework.Config.Editor
         {
             DefaultExportSettings(fieldProp);
             NormalizeChecksForType(fieldProp);
+
+            // 新类型不支持常量默认值时清掉旧选择，避免留下一个永远无法取消的死状态。
+            var type = (ConfigFieldType)fieldProp.FindPropertyRelative("type").intValue;
+            if (!HYC.Framework.Constants.Editor.ConstantCodeGen.CanUseConstant(type))
+            {
+                fieldProp.FindPropertyRelative("useConstantDefault").boolValue = false;
+                fieldProp.FindPropertyRelative("constantCatalog").objectReferenceValue = null;
+                fieldProp.FindPropertyRelative("constantClassName").stringValue = "";
+                fieldProp.FindPropertyRelative("constantFieldName").stringValue = "";
+            }
         }
 
         /// <summary>值类型在「直接导出」选项里展示的短类型名（如 直接导出(Int) / 直接导出(Vector3)）。</summary>
@@ -688,6 +702,7 @@ namespace HYC.Framework.Config.Editor
                 case ConfigFieldType.Bool: return "Bool";
                 case ConfigFieldType.Enum: return "Enum";
                 case ConfigFieldType.BehaviourTree: return "Long";
+                case ConfigFieldType.DialogueTree: return "Long";
                 case ConfigFieldType.Vector2: return "Vector2";
                 case ConfigFieldType.Vector3: return "Vector3";
                 case ConfigFieldType.Vector4: return "Vector4";
@@ -826,6 +841,7 @@ namespace HYC.Framework.Config.Editor
                         || f.type == ConfigFieldType.Bool
                         || f.type == ConfigFieldType.Char
                         || f.type == ConfigFieldType.BehaviourTree
+                        || f.type == ConfigFieldType.DialogueTree
                         || IsVectorStructType(f.type))
                     {
                         list.Add(new ExportOption("转字符串(string)", ConfigFieldExportMode.ToString));
@@ -1370,6 +1386,8 @@ namespace HYC.Framework.Config.Editor
         {
             if (f == null || !f.useDefault || !ConfigDefaultValue.IsSupported(f))
                 return "（基类未设默认值）";
+            if (f.useConstantDefault)
+                return "常量 " + ConfigDefaultValue.ConstantDisplay(f);
             switch (ConfigFieldTypes.DefaultSlotOf(f.type))
             {
                 case ConfigDefaultSlot.Number:
@@ -1451,9 +1469,16 @@ namespace HYC.Framework.Config.Editor
         /// </summary>
         private static ConfigTemplateField SnapshotForDefaultValue(SerializedProperty prop)
         {
+            var constantCatalogProp = prop.FindPropertyRelative("constantCatalog");
             return new ConfigTemplateField
             {
                 useDefault = prop.FindPropertyRelative("useDefault").boolValue,
+                useConstantDefault = prop.FindPropertyRelative("useConstantDefault").boolValue,
+                constantCatalog = constantCatalogProp != null
+                    ? constantCatalogProp.objectReferenceValue as HYC.Framework.Constants.ConstantCatalog
+                    : null,
+                constantClassName = prop.FindPropertyRelative("constantClassName").stringValue ?? "",
+                constantFieldName = prop.FindPropertyRelative("constantFieldName").stringValue ?? "",
                 type = (ConfigFieldType)prop.FindPropertyRelative("type").intValue,
                 isList = prop.FindPropertyRelative("isList").boolValue,
                 enumRefClassName = prop.FindPropertyRelative("enumRefClassName").stringValue ?? "",
@@ -1466,17 +1491,23 @@ namespace HYC.Framework.Config.Editor
         }
 
         /// <summary>
-        /// 默认值行：启用开关 + 按值槽绘制的控件。
-        /// 块始终绘制（不支持的类型也画一个占位控件），只换控件 / 文案 / 禁用态 —— IMGUI 每帧控件集合必须一致。
+        /// 默认值行：启用开关 + 字面量值槽 + 常量选择器。
+        /// 三块始终绘制（不支持的类型也画占位控件），只换文案 / 禁用态 —— IMGUI 每帧控件集合必须一致。
         /// </summary>
         private void DrawDefaultValueBlock(SerializedProperty prop, bool isOverride = false,
             ConfigTemplateField baseField = null)
         {
             var useProp = prop.FindPropertyRelative("useDefault");
-            var slot = ConfigFieldTypes.DefaultSlotOf((ConfigFieldType)prop.FindPropertyRelative("type").intValue);
+            var useConstantProp = prop.FindPropertyRelative("useConstantDefault");
+            var type = (ConfigFieldType)prop.FindPropertyRelative("type").intValue;
+            var slot = ConfigFieldTypes.DefaultSlotOf(type);
             var isList = prop.FindPropertyRelative("isList").boolValue;
-            var supported = !isList && slot != ConfigDefaultSlot.None;
+            var literalSupported = !isList && slot != ConfigDefaultSlot.None;
+            var constantSupported = !isList
+                                    && HYC.Framework.Constants.Editor.ConstantCodeGen.CanUseConstant(type);
+            var supported = literalSupported || constantSupported;
             var active = supported && useProp.boolValue;
+            var useConstant = useConstantProp.boolValue;
             // 基类字段只读时值控件禁用，但开关保持可用——用户要能取消覆盖来解除生成硬报错
             var locked = isOverride && baseField != null && baseField.readOnly;
 
@@ -1485,7 +1516,16 @@ namespace HYC.Framework.Config.Editor
                 GUILayout.Width(isOverride ? 88f : 56f));
             useProp.boolValue = EditorGUILayout.Toggle(useProp.boolValue, GUILayout.Width(22));
 
-            using (new EditorGUI.DisabledScope(!active || locked))
+            // 常量开关：不支持常量时允许取消（避免类型切换后卡在死状态）
+            using (new EditorGUI.DisabledScope(!useProp.boolValue || (!constantSupported && !useConstant)))
+            {
+                EditorGUILayout.LabelField("使用常量", GUILayout.Width(56f));
+                useConstantProp.boolValue = EditorGUILayout.Toggle(useConstantProp.boolValue, GUILayout.Width(22));
+            }
+            EditorGUILayout.EndHorizontal();
+
+            // 字面量值槽：恒画一个控件（不支持的类型画占位），常量模式下禁用
+            using (new EditorGUI.DisabledScope(!active || locked || useConstant || !literalSupported))
             {
                 switch (slot)
                 {
@@ -1510,11 +1550,18 @@ namespace HYC.Framework.Config.Editor
                             prop.FindPropertyRelative("defaultEnumValue"));
                         break;
                     default:
-                        EditorGUILayout.TextField("（该类型不支持默认值）", GUILayout.ExpandWidth(true));
+                        EditorGUILayout.TextField(
+                            constantSupported ? "（该类型只能用常量默认值）" : "（该类型不支持默认值）",
+                            GUILayout.ExpandWidth(true));
                         break;
                 }
             }
-            EditorGUILayout.EndHorizontal();
+
+            // 常量选择器：恒画一个按钮，非常量模式 / 不支持时禁用
+            using (new EditorGUI.DisabledScope(!active || locked || !useConstant || !constantSupported))
+            {
+                DrawConstantPicker(prop, type);
+            }
 
             // 提示行：始终绘制，只换文案 / 颜色
             string message;
@@ -1524,7 +1571,8 @@ namespace HYC.Framework.Config.Editor
             if (!supported)
                 message = isList
                     ? (isOverride ? "列表字段不支持默认值覆盖（List 元素请由数据侧填写）" : "列表字段不支持默认值（List 元素请由数据侧填写）")
-                    : (isOverride ? "该类型不支持默认值覆盖" : "该类型不支持默认值（结构值类型 / 资源引用 / Char / Decimal 暂不支持）");
+                    : (isOverride ? "该类型不支持默认值覆盖（Char / Decimal / 引用 / 枚举 / 资源对象）"
+                        : "该类型不支持默认值（Char / Decimal / 引用 / 枚举 / 资源对象；结构值类型请用常量）");
             else if (!useProp.boolValue)
                 message = isOverride
                     ? "未覆盖 → 继承基类默认值 " + BaseDefaultText(baseField)
@@ -1534,27 +1582,137 @@ namespace HYC.Framework.Config.Editor
                 message = "基类字段已勾选只读：请取消覆盖，否则生成会硬报错";
                 warning = true;
             }
+            else if (!literalSupported && !useConstant)
+            {
+                message = "该类型只能用常量默认值：勾选「使用常量」并选择常量";
+                warning = true;
+            }
             else
             {
                 // 覆盖行按「基类字段 + 覆盖条目」校验；自身字段沿用原规则
+                var snapshot = SnapshotForDefaultValue(prop);
                 valid = isOverride
-                    ? ConfigDefaultValue.TryValidateOverride(baseField, SnapshotForDefaultValue(prop), out defError)
-                    : ConfigDefaultValue.TryValidate(SnapshotForDefaultValue(prop), out defError);
+                    ? ConfigDefaultValue.TryValidateOverride(baseField, snapshot, out defError)
+                    : ConfigDefaultValue.TryValidate(snapshot, out defError);
                 if (!valid)
                 {
                     message = defError;
                     warning = true;
                 }
+                else if (useConstant)
+                {
+                    if (!ConfigDefaultValue.ValidateConstantGenerated(snapshot, out var constantError))
+                    {
+                        message = constantError;
+                        warning = true;
+                    }
+                    else
+                    {
+                        message = isOverride
+                            ? "覆盖 → 派生类构造函数写入常量 " + ConfigDefaultValue.ConstantDisplay(snapshot)
+                              + "（新建资产生效，存量资产不回填）"
+                            : "默认值 = 常量 " + ConfigDefaultValue.ConstantDisplay(snapshot)
+                              + "；新建配置资产时写入常量值（存量资产不回填）";
+                    }
+                }
                 else
+                {
                     message = isOverride
                         ? "覆盖 → 派生类构造函数写入该值（新建资产生效，存量资产不回填）"
                         : "新建配置资产时写入该值；生成类字段初始化器（侧类型 / Blob 不加）";
+                }
             }
 
             EditorGUILayout.BeginHorizontal();
             GUILayout.Space(16f);
             EditorGUILayout.LabelField(message, warning ? DefaultWarnStyle() : EditorStyles.miniLabel);
             EditorGUILayout.EndHorizontal();
+        }
+
+        /// <summary>
+        /// 常量选择器：按字段类型过滤（只列同类型常量），支持跨 catalog 选择；选中后写回 catalog 引用 + 类名 + 字段名。
+        /// 控件恒为一个 Button，菜单项动态生成。
+        /// </summary>
+        private static void DrawConstantPicker(SerializedProperty prop, ConfigFieldType fieldType)
+        {
+            var useConstantProp = prop.FindPropertyRelative("useConstantDefault");
+            var catalogProp = prop.FindPropertyRelative("constantCatalog");
+            var classNameProp = prop.FindPropertyRelative("constantClassName");
+            var fieldNameProp = prop.FindPropertyRelative("constantFieldName");
+            var currentCatalog = catalogProp.objectReferenceValue as HYC.Framework.Constants.ConstantCatalog;
+            var className = classNameProp.stringValue ?? "";
+            var fieldName = fieldNameProp.stringValue ?? "";
+
+            var label = useConstantProp.boolValue ? "选择常量…" : "（字面量默认值）";
+            if (useConstantProp.boolValue && !string.IsNullOrEmpty(className) && !string.IsNullOrEmpty(fieldName))
+            {
+                label = className + "." + fieldName;
+                var snapshot = SnapshotForDefaultValue(prop);
+                if (!ConfigDefaultValue.TryResolveConstant(snapshot, out _, out _))
+                    label = "⚠ " + label;
+            }
+
+            if (!GUILayout.Button(label, EditorStyles.popup, GUILayout.ExpandWidth(true)))
+                return;
+
+            var menu = new GenericMenu();
+            menu.AddItem(new GUIContent("（清除常量）"), !useConstantProp.boolValue, () =>
+            {
+                useConstantProp.boolValue = false;
+                catalogProp.objectReferenceValue = null;
+                classNameProp.stringValue = "";
+                fieldNameProp.stringValue = "";
+                prop.serializedObject.ApplyModifiedProperties();
+                EditorUtility.SetDirty(prop.serializedObject.targetObject);
+            });
+            menu.AddSeparator("");
+
+            var any = false;
+            var catalogs = HYC.Framework.Constants.Editor.ConstantCodeGen.LoadAllCatalogs();
+            for (var ci = 0; ci < catalogs.Count; ci++)
+            {
+                var catalog = catalogs[ci];
+                if (catalog == null || catalog.classes == null)
+                    continue;
+                for (var ki = 0; ki < catalog.classes.Count; ki++)
+                {
+                    var cls = catalog.classes[ki];
+                    if (cls == null || cls.fields == null)
+                        continue;
+                    for (var fi = 0; fi < cls.fields.Count; fi++)
+                    {
+                        var field = cls.fields[fi];
+                        if (field == null)
+                            continue;
+                        if (!HYC.Framework.Constants.Editor.ConstantCodeGen.IsTypeCompatible(fieldType, field.type))
+                            continue;
+
+                        any = true;
+                        var capturedCatalog = catalog;
+                        var capturedCls = cls;
+                        var capturedField = field;
+                        var itemLabel = catalog.name + "/" + cls.className + "/" + field.name
+                                        + " (" + field.type + ")";
+                        var selected = currentCatalog == catalog
+                                       && string.Equals(className, cls.className, StringComparison.Ordinal)
+                                       && string.Equals(fieldName, field.name, StringComparison.Ordinal);
+                        menu.AddItem(new GUIContent(itemLabel), selected, () =>
+                        {
+                            catalogProp.objectReferenceValue = capturedCatalog;
+                            classNameProp.stringValue = capturedCls.className;
+                            fieldNameProp.stringValue = capturedField.name;
+                            useConstantProp.boolValue = true;
+                            prop.FindPropertyRelative("useDefault").boolValue = true;
+                            prop.serializedObject.ApplyModifiedProperties();
+                            EditorUtility.SetDirty(prop.serializedObject.targetObject);
+                        });
+                    }
+                }
+            }
+
+            if (!any)
+                menu.AddDisabledItem(new GUIContent("（没有类型匹配的常量；请先在 Constants Editor 创建并生成）"));
+            menu.DropDown(GUILayoutUtility.GetLastRect());
         }
 
         /// <summary>枚举默认值下拉：显示成员名，按 ValueOf 的数值存专用 int 槽；控件恒为一个 Popup。</summary>
@@ -1844,6 +2002,10 @@ namespace HYC.Framework.Config.Editor
             f.FindPropertyRelative("rangeCheck").intValue = (int)ConfigCheckLevel.None;
             // 默认值按值槽逐项复位：arraySize++ 会复制上一行的槽值，不复位会出现「新字段凭空带了默认值」
             f.FindPropertyRelative("useDefault").boolValue = false;
+            f.FindPropertyRelative("useConstantDefault").boolValue = false;
+            f.FindPropertyRelative("constantCatalog").objectReferenceValue = null;
+            f.FindPropertyRelative("constantClassName").stringValue = "";
+            f.FindPropertyRelative("constantFieldName").stringValue = "";
             f.FindPropertyRelative("defaultNumber").longValue = 0;
             f.FindPropertyRelative("defaultEnumValue").intValue = 0;
             f.FindPropertyRelative("defaultReal").doubleValue = 0d;
@@ -2005,6 +2167,7 @@ namespace HYC.Framework.Config.Editor
             { ConfigFieldType.Font, "Unity 对象/文本" },
             // 框架能力
             { ConfigFieldType.BehaviourTree, "框架/行为树" },
+            { ConfigFieldType.DialogueTree, "框架/对话树（交互树）" },
             { ConfigFieldType.AnimationClip, "框架/动画片段" },
             { ConfigFieldType.AnimatorController, "框架/动画控制器" },
             { ConfigFieldType.Addressable, "框架/资源地址" },
@@ -2033,6 +2196,10 @@ namespace HYC.Framework.Config.Editor
             else if (type == ConfigFieldType.LocalizedKey)
             {
                 label = "多语言Key";
+            }
+            else if (type == ConfigFieldType.DialogueTree)
+            {
+                label = "对话树（交互树）";
             }
             else
             {
@@ -2143,6 +2310,8 @@ namespace HYC.Framework.Config.Editor
                 return "多语言Key";
             if (f.type == ConfigFieldType.BehaviourTree)
                 return "行为树";
+            if (f.type == ConfigFieldType.DialogueTree)
+                return "对话树（交互树）";
             if (f.type == ConfigFieldType.AnimationClip)
                 return "动画片段";
             if (f.type == ConfigFieldType.AnimatorController)

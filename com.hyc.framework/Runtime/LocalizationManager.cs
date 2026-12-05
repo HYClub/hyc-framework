@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -113,8 +113,13 @@ namespace HYC.Framework.Loc
             }
             catch (Exception e)
             {
-                Debug.LogError("刷新文字出错!");
-                Debug.LogException(e);
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/LOC-001",
+                    "刷新本地化文本失败：onLanguageChanged 回调链中抛异常",
+                    "切语言时逐个通知已注册的 LocalizedBase / UI 组件；某个订阅者抛异常会让本次刷新" +
+                    "剩余的订阅者收不到通知（界面文本停在旧语言）。",
+                    "按原始异常栈定位抛错的订阅者；订阅回调里不要抛异常，必要时自己 try/catch 并降级。",
+                    original: e);
             }
         }
 
@@ -198,8 +203,13 @@ namespace HYC.Framework.Loc
             }
             catch (Exception ex)
             {
-                Debug.LogError($"[Localization] Reload({folder}) 失败：{ex.GetType().Name}: {ex.Message}。" +
-                               "已保留现有本地化数据。");
+                HYC.Framework.Diagnostics.HycDiag.Error(
+                    "HYC/LOC-002",
+                    "本地化数据重新读取失败：" + folder + "（已保留现有数据）",
+                    "目录不存在 / 路径写错 / Blob 解析失败 / id 条目为空之一；框架的语义是失败不动现有数据。",
+                    "确认本地化导出目录与 Blob 版本一致；改完重新导出 Blob 再看。",
+                    key: "loc:reload:" + folder,
+                    original: ex);
                 return;
             }
 
@@ -309,7 +319,14 @@ namespace HYC.Framework.Loc
                 }
                 catch (Exception ex)
                 {
-                    Debug.LogException(ex);
+                    HYC.Framework.Diagnostics.HycDiag.Error(
+                        "HYC/LOC-003",
+                        "本地化文本格式化失败：key=" + key + "（返回未格式化的原文）",
+                        "文本里有 {0}/{1} 占位符，但传参个数或类型与 string.Format 不匹配；" +
+                        "本地化文本里的花括号是语法，要输出字面量必须写成 {{ 与 }}。",
+                        "核对该 key 的文案占位符与调用方传参；翻译文本里的花括号也要转义。",
+                        key: "loc:format:" + key,
+                        original: ex);
                 }
             }
             return result;

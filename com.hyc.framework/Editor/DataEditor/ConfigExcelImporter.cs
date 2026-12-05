@@ -749,6 +749,7 @@ namespace HYC.Framework.Config.Editor
                     return TryNum(s, v => Convert.ToInt32(v, CultureInfo.InvariantCulture), out value);
                 case ConfigFieldType.Long:
                 case ConfigFieldType.BehaviourTree:
+                case ConfigFieldType.DialogueTree:
                     return TryNum(s, v => Convert.ToInt64(v, CultureInfo.InvariantCulture), out value);
                 case ConfigFieldType.Short:
                     return TryNum(s, v => Convert.ToInt16(v, CultureInfo.InvariantCulture), out value);
